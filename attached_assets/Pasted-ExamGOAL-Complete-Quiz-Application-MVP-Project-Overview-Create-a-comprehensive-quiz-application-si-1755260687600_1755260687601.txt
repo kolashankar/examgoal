@@ -1,0 +1,155 @@
+ExamGOAL - Complete Quiz Application MVP
+Project Overview
+Create a comprehensive quiz application similar to ExamGOAL with cross-platform support (Android, iOS, Web) featuring competitive exam preparation, subscription management, and comprehensive admin panel.
+
+Core Features Required
+1. User Management & Authentication
+Email/Password registration and login
+Google OAuth integration
+Multi-role system (Student, Admin, Super Admin)
+User profile management with avatars
+Email verification and password reset
+2. Exam & Content Management
+Multiple exam categories (JEE Main, JEE Advanced, NEET, SSC CGL, etc.)
+Subject-wise organization
+Chapter-wise content structure
+Topic-wise question categorization
+Previous year question papers
+Mock tests and practice sessions
+3. Quiz Engine
+Real-time quiz interface
+Question types: MCQ, Multi-select, Numerical
+Timer functionality (per question and overall)
+Question bookmarking
+Review and navigation system
+Instant feedback and explanations
+Performance analytics
+4. Subscription Management
+Multiple subscription plans
+Stripe payment integration
+Plan comparison and features
+Usage tracking and limitations
+Grace period and plan upgrades
+5. Progress Tracking
+Test history and analytics
+Performance graphs and charts
+Subject-wise progress
+Strength and weakness analysis
+Leaderboards and rankings
+6. Admin Panel Features
+User management and analytics
+Content management (questions, explanations)
+Exam and syllabus management
+Subscription and payment monitoring
+Analytics dashboard
+Bulk operations and imports
+Technical Requirements
+Backend Stack
+Framework: Next.js 15 with App Router
+Database: PostgreSQL with Prisma ORM
+API: GraphQL with Apollo Server
+Authentication: Clerk
+Payments: Stripe
+File Storage: UploadThing
+Email: Resend or SendGrid
+Frontend Stack
+Web: Next.js 15, React 19, TypeScript
+Mobile: React Native with Expo
+UI Library: Tailwind CSS, shadcn/ui
+State Management: Apollo Client
+Charts: Recharts/Chart.js
+Database Schema (50+ Models)
+User management models
+Exam and content models
+Quiz engine models
+Subscription models
+Analytics models
+Admin models
+Key Functionalities
+For Students
+Registration & Profile Setup
+Choose target exam
+Set study preferences
+Profile completion
+Quiz Taking Experience
+Select exam/subject/chapter
+Real-time quiz interface
+Question navigation
+Time management
+Bookmark questions
+Performance Analysis
+Detailed test reports
+Progress tracking
+Subject-wise analytics
+Improvement suggestions
+For Admins
+Content Management
+Add/edit/delete questions
+Manage explanations and solutions
+Bulk import from Excel/CSV
+Question categorization
+User Management
+View all users
+Subscription management
+Usage analytics
+Support ticket handling
+Analytics Dashboard
+User engagement metrics
+Popular content analysis
+Revenue tracking
+Performance insights
+Implementation Priority
+Phase 1: Core Infrastructure (Week 1-2)
+Database setup with Prisma
+Authentication system
+Basic user management
+GraphQL API setup
+Phase 2: Quiz Engine (Week 3-4)
+Question management system
+Quiz taking interface
+Timer and navigation
+Result calculation
+Phase 3: Content Management (Week 5-6)
+Admin panel development
+Question/content CRUD
+File upload systems
+Bulk operations
+Phase 4: Subscription System (Week 7-8)
+Stripe integration
+Plan management
+Payment processing
+Usage tracking
+Phase 5: Mobile App (Week 9-10)
+React Native implementation
+Cross-platform compatibility
+Push notifications
+Offline capabilities
+Phase 6: Analytics & Optimization (Week 11-12)
+Performance tracking
+Analytics dashboard
+User experience optimization
+Testing and deployment
+Unique Features to Implement
+Smart Question Recommendation
+AI-powered question suggestions
+Adaptive difficulty levels
+Personalized study plans
+Real-time Collaboration
+Study groups
+Live quiz competitions
+Peer discussions
+Offline Mode
+Download quizzes for offline use
+Sync when online
+Progressive web app features
+Comprehensive Analytics
+Time spent per topic
+Accuracy trends
+Comparison with peers
+Predictive scoring
+Success Metrics
+User engagement: >70% monthly active users
+Quiz completion rate: >80%
+Subscription conversion: >15%
+App store ratings: >4.5 stars
+Page load time: <2 seconds

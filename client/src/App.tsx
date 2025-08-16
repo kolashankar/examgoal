@@ -12,6 +12,9 @@ import Subscribe from "@/pages/subscribe";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminQuestions from "@/pages/admin/questions";
 import AdminUsers from "@/pages/admin/users";
+import AdminExams from "@/pages/admin/exams";
+import AdminSubscriptions from "@/pages/admin/subscriptions";
+import AdminAnalytics from "@/pages/admin/analytics";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -28,6 +31,9 @@ function Router() {
           <Route path="/admin" component={AdminDashboard} />
           <Route path="/admin/questions" component={AdminQuestions} />
           <Route path="/admin/users" component={AdminUsers} />
+          <Route path="/admin/exams" component={AdminExams} />
+          <Route path="/admin/subscriptions" component={AdminSubscriptions} />
+          <Route path="/admin/analytics" component={AdminAnalytics} />
         </>
       )}
       <Route component={NotFound} />

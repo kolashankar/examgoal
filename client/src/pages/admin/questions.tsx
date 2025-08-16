@@ -1,569 +1,780 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import { AdminLayout } from "@/components/admin/AdminLayout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useRef } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Badge } from "@/components/ui/badge";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
-import { Pencil, Trash2, Plus, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { 
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { LoadingSpinner } from "@/components/ui/loading-spinner";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useForm, useFieldArray } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { 
+  Plus, 
+  Upload, 
+  FileText, 
+  Search, 
+  Edit, 
+  Trash2, 
+  Download,
+  X,
+  Check
+} from "lucide-react";
+
+const questionSchema = z.object({
+  examCategoryId: z.string().min(1, "Exam category is required"),
+  subjectId: z.string().min(1, "Subject is required"),
+  chapterId: z.string().min(1, "Chapter is required"),
+  topicId: z.string().optional(),
+  questionText: z.string().min(1, "Question text is required"),
+  questionType: z.enum(["mcq", "multi_select", "numerical"]),
+  options: z.array(z.string()).min(2, "At least 2 options required").max(6, "Maximum 6 options allowed"),
+  correctAnswer: z.string().min(1, "Correct answer is required"),
+  explanation: z.string().min(1, "Explanation is required"),
+  difficulty: z.enum(["easy", "medium", "hard"]),
+  marks: z.number().min(1).max(10),
+  negativeMarks: z.number().min(0).max(5),
+});
+
+type QuestionForm = z.infer<typeof questionSchema>;
+
+interface Question {
+  id: string;
+  questionText: string;
+  questionType: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+  difficulty: string;
+  marks: number;
+  negativeMarks: number;
+  subject: { name: string };
+  chapter: { name: string };
+  topic?: { name: string };
+  isActive: boolean;
+  createdAt: string;
+}
 
 export default function AdminQuestions() {
-  const { toast } = useToast();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedSubject, setSelectedSubject] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [editingQuestion, setEditingQuestion] = useState<any>(null);
+  const [isBulkImportOpen, setIsBulkImportOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedSubject, setSelectedSubject] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
+  const form = useForm<QuestionForm>({
+    resolver: zodResolver(questionSchema),
+    defaultValues: {
+      examCategoryId: "",
+      subjectId: "",
+      chapterId: "",
+      topicId: "",
+      questionText: "",
+      questionType: "mcq",
+      options: ["", ""],
+      correctAnswer: "",
+      explanation: "",
+      difficulty: "easy",
+      marks: 4,
+      negativeMarks: 1,
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "options",
+  });
+
+  // Queries
+  const { data: questions = [], isLoading: questionsLoading } = useQuery({
+    queryKey: ['/api/admin/questions', { search: searchTerm, category: selectedCategory, subject: selectedSubject }],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('search', searchTerm);
+      if (selectedCategory) params.append('categoryId', selectedCategory);
+      if (selectedSubject) params.append('subjectId', selectedSubject);
+      
+      const response = await apiRequest('GET', `/api/admin/questions?${params}`);
+      return response.json();
     }
-  }, [isAuthenticated, authLoading, toast]);
-
-  const { data: questions, isLoading: questionsLoading } = useQuery({
-    queryKey: ["/api/questions", { subjectId: selectedSubject, limit: 50 }],
-    enabled: isAuthenticated && (user?.role === 'admin' || user?.role === 'super_admin'),
-    retry: false,
   });
 
-  const { data: examCategories } = useQuery({
-    queryKey: ["/api/exam-categories"],
-    enabled: isAuthenticated,
-    retry: false,
+  const { data: categories = [] } = useQuery({
+    queryKey: ['/api/exam-categories'],
+    queryFn: async () => {
+      const response = await apiRequest('GET', '/api/exam-categories');
+      return response.json();
+    }
   });
 
+  const { data: subjects = [] } = useQuery({
+    queryKey: ['/api/subjects', selectedCategory],
+    queryFn: async () => {
+      if (!selectedCategory) return [];
+      const response = await apiRequest('GET', `/api/subjects/${selectedCategory}`);
+      return response.json();
+    },
+    enabled: !!selectedCategory
+  });
+
+  const { data: chapters = [] } = useQuery({
+    queryKey: ['/api/chapters', form.watch('subjectId')],
+    queryFn: async () => {
+      const subjectId = form.watch('subjectId');
+      if (!subjectId) return [];
+      const response = await apiRequest('GET', `/api/chapters/${subjectId}`);
+      return response.json();
+    },
+    enabled: !!form.watch('subjectId')
+  });
+
+  const { data: topics = [] } = useQuery({
+    queryKey: ['/api/topics', form.watch('chapterId')],
+    queryFn: async () => {
+      const chapterId = form.watch('chapterId');
+      if (!chapterId) return [];
+      const response = await apiRequest('GET', `/api/topics/${chapterId}`);
+      return response.json();
+    },
+    enabled: !!form.watch('chapterId')
+  });
+
+  // Mutations
   const createQuestionMutation = useMutation({
-    mutationFn: async (questionData: any) => {
-      const response = await apiRequest("POST", "/api/questions", questionData);
-      return await response.json();
+    mutationFn: async (data: QuestionForm) => {
+      return apiRequest('POST', '/api/admin/questions', data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/questions'] });
       setIsCreateDialogOpen(false);
+      form.reset();
       toast({
         title: "Success",
         description: "Question created successfully",
       });
     },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to create question",
         variant: "destructive",
       });
-    },
+    }
   });
 
-  const updateQuestionMutation = useMutation({
-    mutationFn: async ({ id, ...data }: any) => {
-      const response = await apiRequest("PUT", `/api/questions/${id}`, data);
-      return await response.json();
+  const bulkImportMutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const response = await fetch('/api/admin/questions/bulk-import', {
+        method: 'POST',
+        body: formData,
+      });
+      return response.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
-      setEditingQuestion(null);
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/questions'] });
+      setIsBulkImportOpen(false);
       toast({
         title: "Success",
-        description: "Question updated successfully",
+        description: `Successfully imported ${data.count} questions`,
       });
     },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
+    onError: () => {
       toast({
         title: "Error",
-        description: "Failed to update question",
+        description: "Failed to import questions",
         variant: "destructive",
       });
-    },
+    }
   });
 
   const deleteQuestionMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/questions/${id}`);
+    mutationFn: async (questionId: string) => {
+      return apiRequest('DELETE', `/api/admin/questions/${questionId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/questions"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/questions'] });
       toast({
         title: "Success",
         description: "Question deleted successfully",
       });
     },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to delete question",
         variant: "destructive",
       });
-    },
+    }
   });
 
-  const handleCreateQuestion = (formData: FormData) => {
-    const questionData = {
-      text: formData.get("text") as string,
-      type: formData.get("type") as string,
-      options: JSON.parse(formData.get("options") as string || "[]"),
-      correctAnswer: formData.get("correctAnswer") as string,
-      explanation: formData.get("explanation") as string,
-      difficulty: parseInt(formData.get("difficulty") as string),
-      examCategoryId: formData.get("examCategoryId") as string,
-    };
-
-    createQuestionMutation.mutate(questionData);
+  const onSubmit = (data: QuestionForm) => {
+    createQuestionMutation.mutate(data);
   };
 
-  const handleUpdateQuestion = (formData: FormData) => {
-    const questionData = {
-      id: editingQuestion.id,
-      text: formData.get("text") as string,
-      type: formData.get("type") as string,
-      options: JSON.parse(formData.get("options") as string || "[]"),
-      correctAnswer: formData.get("correctAnswer") as string,
-      explanation: formData.get("explanation") as string,
-      difficulty: parseInt(formData.get("difficulty") as string),
-      examCategoryId: formData.get("examCategoryId") as string,
-    };
+  const handleBulkImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-    updateQuestionMutation.mutate(questionData);
+    const formData = new FormData();
+    formData.append('file', file);
+    bulkImportMutation.mutate(formData);
   };
 
-  const filteredQuestions = questions?.filter((q: any) =>
-    q.text.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const downloadTemplate = () => {
+    const csvContent = `Question Text,Question Type,Option 1,Option 2,Option 3,Option 4,Correct Answer,Explanation,Difficulty,Marks,Negative Marks,Exam Category ID,Subject ID,Chapter ID,Topic ID
+"What is 2+2?",mcq,"3","4","5","6","4","2+2 equals 4",easy,1,0.25,jee-main,mathematics-jee,algebra,basic-arithmetic`;
+    
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'questions-template.csv';
+    a.click();
+    window.URL.revokeObjectURL(url);
+  };
 
-  if (authLoading || questionsLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
-  }
+  const filteredQuestions = questions.filter((question: Question) => {
+    const matchesSearch = question.questionText.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         question.explanation.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchesSearch;
+  });
 
-  if (!isAuthenticated || (user?.role !== 'admin' && user?.role !== 'super_admin')) {
+  if (questionsLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Card className="max-w-md">
-          <CardContent className="p-8 text-center">
-            <h2 className="text-xl font-bold text-slate-900 mb-2">Access Denied</h2>
-            <p className="text-slate-600 mb-4">You don't have permission to access this page.</p>
-            <Button onClick={() => window.location.href = "/"}>
-              Go to Dashboard
-            </Button>
-          </CardContent>
-        </Card>
+      <div className="flex items-center justify-center h-64">
+        <LoadingSpinner size="lg" />
       </div>
     );
   }
 
   return (
-    <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-bold text-slate-900">Questions Management</h1>
-            <p className="text-slate-600 mt-1">Create and manage exam questions</p>
-          </div>
+    <div className="p-6 space-y-6" data-testid="admin-questions-page">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight" data-testid="page-title">Question Management</h1>
+          <p className="text-muted-foreground" data-testid="page-description">
+            Create, edit, and manage quiz questions
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Dialog open={isBulkImportOpen} onOpenChange={setIsBulkImportOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="gap-2" data-testid="button-bulk-import">
+                <Upload className="h-4 w-4" />
+                Bulk Import
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Bulk Import Questions</DialogTitle>
+                <DialogDescription>
+                  Upload a CSV file to import multiple questions at once
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                  <Upload className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+                  <p className="text-sm text-gray-600 mb-2">
+                    Click to upload CSV file or drag and drop
+                  </p>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".csv"
+                    onChange={handleBulkImport}
+                    className="hidden"
+                    data-testid="input-bulk-import-file"
+                  />
+                  <Button 
+                    variant="outline" 
+                    onClick={() => fileInputRef.current?.click()}
+                    data-testid="button-choose-file"
+                  >
+                    Choose File
+                  </Button>
+                </div>
+                <div className="flex items-center justify-between">
+                  <Button
+                    variant="outline"
+                    onClick={downloadTemplate}
+                    className="gap-2"
+                    data-testid="button-download-template"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download Template
+                  </Button>
+                  {bulkImportMutation.isPending && (
+                    <div className="flex items-center gap-2">
+                      <LoadingSpinner size="sm" />
+                      <span>Importing...</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
           
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button data-testid="button-create-question">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Question
+              <Button className="gap-2" data-testid="button-add-question">
+                <Plus className="h-4 w-4" />
+                Add New Question
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Create New Question</DialogTitle>
+                <DialogDescription>
+                  Add a new question with multiple choice options
+                </DialogDescription>
               </DialogHeader>
-              
-              <form 
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleCreateQuestion(new FormData(e.currentTarget));
-                }}
-                className="space-y-4"
-              >
-                <div>
-                  <Label htmlFor="text">Question Text</Label>
-                  <Textarea
-                    id="text"
-                    name="text"
-                    placeholder="Enter the question text"
-                    required
-                    data-testid="input-question-text"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="type">Question Type</Label>
-                    <Select name="type" defaultValue="mcq" required>
-                      <SelectTrigger data-testid="select-question-type">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="mcq">Multiple Choice</SelectItem>
-                        <SelectItem value="multi_select">Multi Select</SelectItem>
-                        <SelectItem value="numerical">Numerical</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <Label htmlFor="difficulty">Difficulty (1-5)</Label>
-                    <Input
-                      id="difficulty"
-                      name="difficulty"
-                      type="number"
-                      min="1"
-                      max="5"
-                      defaultValue="1"
-                      required
-                      data-testid="input-difficulty"
+              <Form {...form}>
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="examCategoryId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Exam Category</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-exam-category">
+                                <SelectValue placeholder="Select category" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {categories.map((cat: any) => (
+                                <SelectItem key={cat.id} value={cat.id}>
+                                  {cat.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="subjectId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Subject</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-subject">
+                                <SelectValue placeholder="Select subject" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {subjects.map((sub: any) => (
+                                <SelectItem key={sub.id} value={sub.id}>
+                                  {sub.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
                     />
                   </div>
-                </div>
 
-                <div>
-                  <Label htmlFor="examCategoryId">Exam Category</Label>
-                  <Select name="examCategoryId" required>
-                    <SelectTrigger data-testid="select-exam-category">
-                      <SelectValue placeholder="Select exam category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {examCategories?.map((category: any) => (
-                        <SelectItem key={category.id} value={category.id}>
-                          {category.name}
-                        </SelectItem>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="chapterId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Chapter</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-chapter">
+                                <SelectValue placeholder="Select chapter" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {chapters.map((ch: any) => (
+                                <SelectItem key={ch.id} value={ch.id}>
+                                  {ch.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="topicId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Topic (Optional)</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-topic">
+                                <SelectValue placeholder="Select topic" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {topics.map((topic: any) => (
+                                <SelectItem key={topic.id} value={topic.id}>
+                                  {topic.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <FormField
+                    control={form.control}
+                    name="questionText"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Question Text</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Enter the question text..."
+                            {...field}
+                            data-testid="textarea-question-text"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <div className="grid grid-cols-3 gap-4">
+                    <FormField
+                      control={form.control}
+                      name="questionType"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Question Type</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-question-type">
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="mcq">Multiple Choice</SelectItem>
+                              <SelectItem value="multi_select">Multi Select</SelectItem>
+                              <SelectItem value="numerical">Numerical</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="difficulty"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Difficulty</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger data-testid="select-difficulty">
+                                <SelectValue />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="easy">Easy</SelectItem>
+                              <SelectItem value="medium">Medium</SelectItem>
+                              <SelectItem value="hard">Hard</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="marks"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Marks</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="number" 
+                              {...field}
+                              onChange={(e) => field.onChange(parseInt(e.target.value))}
+                              data-testid="input-marks"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div>
+                    <FormLabel>Answer Options</FormLabel>
+                    <div className="space-y-2 mt-2">
+                      {fields.map((field, index) => (
+                        <div key={field.id} className="flex items-center gap-2">
+                          <Input
+                            {...form.register(`options.${index}`)}
+                            placeholder={`Option ${index + 1}`}
+                            data-testid={`input-option-${index}`}
+                          />
+                          {fields.length > 2 && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={() => remove(index)}
+                              data-testid={`button-remove-option-${index}`}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
                       ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                      {fields.length < 6 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => append("")}
+                          className="w-full"
+                          data-testid="button-add-option"
+                        >
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Option
+                        </Button>
+                      )}
+                    </div>
+                  </div>
 
-                <div>
-                  <Label htmlFor="options">Options (JSON format for MCQ)</Label>
-                  <Textarea
-                    id="options"
-                    name="options"
-                    placeholder='["Option A", "Option B", "Option C", "Option D"]'
-                    data-testid="input-options"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="correctAnswer">Correct Answer</Label>
-                  <Input
-                    id="correctAnswer"
+                  <FormField
+                    control={form.control}
                     name="correctAnswer"
-                    placeholder="Enter the correct answer"
-                    required
-                    data-testid="input-correct-answer"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Correct Answer</FormLabel>
+                        <FormControl>
+                          <Input 
+                            placeholder="Enter the correct answer exactly as it appears in options"
+                            {...field}
+                            data-testid="input-correct-answer"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
 
-                <div>
-                  <Label htmlFor="explanation">Explanation</Label>
-                  <Textarea
-                    id="explanation"
+                  <FormField
+                    control={form.control}
                     name="explanation"
-                    placeholder="Explain the correct answer"
-                    data-testid="input-explanation"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Explanation</FormLabel>
+                        <FormControl>
+                          <Textarea 
+                            placeholder="Explain why this is the correct answer..."
+                            {...field}
+                            data-testid="textarea-explanation"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                </div>
 
-                <div className="flex justify-end space-x-2">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={() => setIsCreateDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button 
-                    type="submit" 
-                    disabled={createQuestionMutation.isPending}
-                    data-testid="button-submit-question"
-                  >
-                    {createQuestionMutation.isPending ? "Creating..." : "Create Question"}
-                  </Button>
-                </div>
-              </form>
+                  <DialogFooter>
+                    <Button 
+                      type="submit" 
+                      disabled={createQuestionMutation.isPending}
+                      data-testid="button-submit-question"
+                    >
+                      {createQuestionMutation.isPending ? "Creating..." : "Create Question"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </Form>
             </DialogContent>
           </Dialog>
         </div>
-
-        {/* Filters */}
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex gap-4">
-              <div className="flex-1">
-                <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-                  <Input
-                    placeholder="Search questions..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                    data-testid="input-search-questions"
-                  />
-                </div>
-              </div>
-              <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-                <SelectTrigger className="w-48" data-testid="select-filter-subject">
-                  <SelectValue placeholder="Filter by subject" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All Subjects</SelectItem>
-                  {/* Add subject options here */}
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Questions List */}
-        <div className="space-y-4">
-          {filteredQuestions?.length > 0 ? (
-            filteredQuestions.map((question: any) => (
-              <Card key={question.id}>
-                <CardContent className="p-6">
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <Badge variant="outline">
-                          {question.type?.replace('_', ' ').toUpperCase()}
-                        </Badge>
-                        <Badge variant="secondary">
-                          Difficulty: {question.difficulty}/5
-                        </Badge>
-                      </div>
-                      
-                      <p className="text-slate-900 font-medium mb-2" data-testid={`text-question-${question.id}`}>
-                        {question.text}
-                      </p>
-                      
-                      {question.options && Array.isArray(question.options) && (
-                        <div className="text-sm text-slate-600 mb-2">
-                          <strong>Options:</strong> {question.options.join(", ")}
-                        </div>
-                      )}
-                      
-                      <div className="text-sm text-slate-600">
-                        <strong>Correct Answer:</strong> {question.correctAnswer}
-                      </div>
-                      
-                      {question.explanation && (
-                        <div className="text-sm text-slate-600 mt-2">
-                          <strong>Explanation:</strong> {question.explanation}
-                        </div>
-                      )}
-                    </div>
-                    
-                    <div className="flex gap-2 ml-4">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setEditingQuestion(question)}
-                        data-testid={`button-edit-${question.id}`}
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => deleteQuestionMutation.mutate(question.id)}
-                        disabled={deleteQuestionMutation.isPending}
-                        data-testid={`button-delete-${question.id}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          ) : (
-            <Card>
-              <CardContent className="p-8 text-center">
-                <div className="text-slate-500">
-                  <svg className="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                  </svg>
-                  <h3 className="text-lg font-medium text-slate-900 mb-2">No Questions Found</h3>
-                  <p className="text-slate-600">Start by creating your first question.</p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
       </div>
 
-      {/* Edit Question Dialog */}
-      <Dialog open={!!editingQuestion} onOpenChange={() => setEditingQuestion(null)}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Edit Question</DialogTitle>
-          </DialogHeader>
-          
-          {editingQuestion && (
-            <form 
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleUpdateQuestion(new FormData(e.currentTarget));
-              }}
-              className="space-y-4"
-            >
-              <div>
-                <Label htmlFor="edit-text">Question Text</Label>
-                <Textarea
-                  id="edit-text"
-                  name="text"
-                  defaultValue={editingQuestion.text}
-                  required
-                />
-              </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Questions</CardTitle>
+          <CardDescription>
+            Manage all questions in the system
+          </CardDescription>
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search questions..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+                data-testid="input-search-questions"
+              />
+            </div>
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-48" data-testid="select-filter-category">
+                <SelectValue placeholder="Filter by category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Categories</SelectItem>
+                {categories.map((cat: any) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+              <SelectTrigger className="w-48" data-testid="select-filter-subject">
+                <SelectValue placeholder="Filter by subject" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="">All Subjects</SelectItem>
+                {subjects.map((sub: any) => (
+                  <SelectItem key={sub.id} value={sub.id}>
+                    {sub.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Question</TableHead>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Difficulty</TableHead>
+                  <TableHead>Marks</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[100px]">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredQuestions.map((question: Question) => (
+                  <TableRow key={question.id} data-testid={`question-row-${question.id}`}>
+                    <TableCell className="max-w-md">
+                      <div className="text-sm" data-testid={`text-question-text-${question.id}`}>
+                        {question.questionText.length > 100 
+                          ? `${question.questionText.substring(0, 100)}...` 
+                          : question.questionText
+                        }
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-1">
+                        {question.chapter.name}
+                        {question.topic && ` > ${question.topic.name}`}
+                      </div>
+                    </TableCell>
+                    <TableCell data-testid={`text-question-subject-${question.id}`}>
+                      {question.subject.name}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" data-testid={`badge-question-type-${question.id}`}>
+                        {question.questionType.toUpperCase()}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge 
+                        variant={
+                          question.difficulty === 'easy' ? 'default' : 
+                          question.difficulty === 'medium' ? 'secondary' : 'destructive'
+                        }
+                        data-testid={`badge-question-difficulty-${question.id}`}
+                      >
+                        {question.difficulty}
+                      </Badge>
+                    </TableCell>
+                    <TableCell data-testid={`text-question-marks-${question.id}`}>
+                      +{question.marks} / -{question.negativeMarks}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={question.isActive ? "default" : "secondary"}>
+                        {question.isActive ? "Active" : "Inactive"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          data-testid={`button-edit-question-${question.id}`}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon"
+                          onClick={() => deleteQuestionMutation.mutate(question.id)}
+                          data-testid={`button-delete-question-${question.id}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="edit-type">Question Type</Label>
-                  <Select name="type" defaultValue={editingQuestion.type}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="mcq">Multiple Choice</SelectItem>
-                      <SelectItem value="multi_select">Multi Select</SelectItem>
-                      <SelectItem value="numerical">Numerical</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="edit-difficulty">Difficulty (1-5)</Label>
-                  <Input
-                    id="edit-difficulty"
-                    name="difficulty"
-                    type="number"
-                    min="1"
-                    max="5"
-                    defaultValue={editingQuestion.difficulty}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <Label htmlFor="edit-examCategoryId">Exam Category</Label>
-                <Select name="examCategoryId" defaultValue={editingQuestion.examCategoryId}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {examCategories?.map((category: any) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label htmlFor="edit-options">Options (JSON format)</Label>
-                <Textarea
-                  id="edit-options"
-                  name="options"
-                  defaultValue={JSON.stringify(editingQuestion.options || [])}
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="edit-correctAnswer">Correct Answer</Label>
-                <Input
-                  id="edit-correctAnswer"
-                  name="correctAnswer"
-                  defaultValue={editingQuestion.correctAnswer}
-                  required
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="edit-explanation">Explanation</Label>
-                <Textarea
-                  id="edit-explanation"
-                  name="explanation"
-                  defaultValue={editingQuestion.explanation || ""}
-                />
-              </div>
-
-              <div className="flex justify-end space-x-2">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={() => setEditingQuestion(null)}
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  type="submit" 
-                  disabled={updateQuestionMutation.isPending}
-                >
-                  {updateQuestionMutation.isPending ? "Updating..." : "Update Question"}
-                </Button>
-              </div>
-            </form>
+          {filteredQuestions.length === 0 && (
+            <div className="text-center py-8 text-muted-foreground" data-testid="no-questions-message">
+              No questions found matching your criteria
+            </div>
           )}
-        </DialogContent>
-      </Dialog>
-    </AdminLayout>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

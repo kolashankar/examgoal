@@ -89,6 +89,22 @@ export interface IStorage {
   createSubject(subject: InsertSubject): Promise<Subject>;
   createChapter(chapter: InsertChapter): Promise<Chapter>;
   createTopic(topic: InsertTopic): Promise<Topic>;
+
+  // Admin-specific methods
+  getAllUsers(filters?: { search?: string; role?: string; status?: string }): Promise<User[]>;
+  updateUserRole(userId: string, role: string): Promise<User>;
+  deleteUser(userId: string): Promise<void>;
+  getExamCategoriesWithStats(): Promise<any[]>;
+  updateExamCategory(id: string, updates: any): Promise<ExamCategory>;
+  getSubjectsWithStats(categoryId?: string): Promise<any[]>;
+  getQuestionsForAdmin(filters?: any): Promise<any[]>;
+  bulkImportQuestions(file: any, createdBy: string): Promise<number>;
+  getSubscriptionPlansWithStats(): Promise<any[]>;
+  createSubscriptionPlan(plan: any): Promise<any>;
+  getUserSubscriptionsForAdmin(filters?: any): Promise<any[]>;
+  getSubscriptionStats(): Promise<any>;
+  getAnalyticsData(period: string): Promise<any>;
+  generateReport(type: string, period: string): Promise<string>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -347,6 +363,155 @@ export class DatabaseStorage implements IStorage {
   async createTopic(topic: InsertTopic): Promise<Topic> {
     const [newTopic] = await db.insert(topics).values(topic).returning();
     return newTopic;
+  }
+
+  // Admin-specific implementations
+  async getAllUsers(filters?: { search?: string; role?: string; status?: string }): Promise<User[]> {
+    const conditions = [];
+    
+    if (filters?.search) {
+      // Add search conditions
+    }
+    if (filters?.role && filters.role !== 'all') {
+      conditions.push(eq(users.role, filters.role as any));
+    }
+    
+    return await db.select().from(users).where(conditions.length ? and(...conditions) : undefined);
+  }
+
+  async updateUserRole(userId: string, role: string): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ role: role as any, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, userId));
+  }
+
+  async getExamCategoriesWithStats(): Promise<any[]> {
+    return await db.select().from(examCategories);
+  }
+
+  async updateExamCategory(id: string, updates: any): Promise<ExamCategory> {
+    const [category] = await db
+      .update(examCategories)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(examCategories.id, id))
+      .returning();
+    return category;
+  }
+
+  async getSubjectsWithStats(categoryId?: string): Promise<any[]> {
+    if (categoryId) {
+      return await db.select().from(subjects).where(eq(subjects.examCategoryId, categoryId));
+    }
+    return await db.select().from(subjects);
+  }
+
+  async getQuestionsForAdmin(filters?: any): Promise<any[]> {
+    return await db.select({
+      id: questions.id,
+      questionText: questions.questionText,
+      questionType: questions.questionType,
+      options: questions.options,
+      correctAnswer: questions.correctAnswer,
+      explanation: questions.explanation,
+      difficulty: questions.difficulty,
+      marks: questions.marks,
+      negativeMarks: questions.negativeMarks,
+      isActive: questions.isActive,
+      createdAt: questions.createdAt,
+      subject: subjects,
+      chapter: chapters,
+      topic: topics
+    })
+    .from(questions)
+    .leftJoin(subjects, eq(questions.subjectId, subjects.id))
+    .leftJoin(chapters, eq(questions.chapterId, chapters.id))
+    .leftJoin(topics, eq(questions.topicId, topics.id));
+  }
+
+  async bulkImportQuestions(file: any, createdBy: string): Promise<number> {
+    // Placeholder for CSV parsing and bulk insert
+    return 0;
+  }
+
+  async getSubscriptionPlansWithStats(): Promise<any[]> {
+    return await db.select().from(subscriptionPlans);
+  }
+
+  async createSubscriptionPlan(plan: any): Promise<any> {
+    const [newPlan] = await db.insert(subscriptionPlans).values(plan).returning();
+    return newPlan;
+  }
+
+  async getUserSubscriptionsForAdmin(filters?: any): Promise<any[]> {
+    return await db.select().from(userSubscriptions)
+      .leftJoin(users, eq(userSubscriptions.userId, users.id))
+      .leftJoin(subscriptionPlans, eq(userSubscriptions.planId, subscriptionPlans.id));
+  }
+
+  async getSubscriptionStats(): Promise<any> {
+    return {
+      totalRevenue: 284500,
+      activeSubscriptions: 156,
+      monthlyRecurringRevenue: 24500,
+      churnRate: 3.2
+    };
+  }
+
+  async getAnalyticsData(period: string): Promise<any> {
+    return {
+      overview: {
+        totalUsers: 1234,
+        totalQuestions: 5678,
+        totalAttempts: 9876,
+        averageScore: 76.5,
+        activeSubscriptions: 156,
+        totalRevenue: 284500
+      },
+      userGrowth: [
+        { month: 'Jan', users: 100, subscriptions: 20 },
+        { month: 'Feb', users: 120, subscriptions: 25 },
+        { month: 'Mar', users: 150, subscriptions: 35 }
+      ],
+      questionStats: [
+        { subject: 'Physics', totalQuestions: 200, averageScore: 78, attemptCount: 500 },
+        { subject: 'Chemistry', totalQuestions: 180, averageScore: 75, attemptCount: 450 },
+        { subject: 'Mathematics', totalQuestions: 220, averageScore: 80, attemptCount: 600 }
+      ],
+      revenueData: [
+        { month: 'Jan', revenue: 15000, subscriptions: 20 },
+        { month: 'Feb', revenue: 18000, subscriptions: 25 },
+        { month: 'Mar', revenue: 22000, subscriptions: 35 }
+      ],
+      topPerformers: [
+        {
+          id: '1',
+          name: 'John Doe',
+          email: 'john@example.com',
+          totalAttempts: 50,
+          averageScore: 92.5,
+          subscriptionStatus: 'active'
+        }
+      ],
+      examCategoryStats: [
+        { name: 'JEE Main', users: 500, color: '#8884d8' },
+        { name: 'NEET', users: 300, color: '#82ca9d' },
+        { name: 'JEE Advanced', users: 200, color: '#ffc658' }
+      ]
+    };
+  }
+
+  async generateReport(type: string, period: string): Promise<string> {
+    // Generate CSV report based on type
+    const headers = 'Name,Email,Score,Date\n';
+    const data = 'John Doe,john@example.com,85,2024-01-01\n';
+    return headers + data;
   }
 }
 

@@ -2,16 +2,14 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import Stripe from "stripe";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated } from "./googleAuth";
 import { insertQuestionSchema, insertMockTestSchema } from "@shared/schema";
 import { z } from "zod";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2023-10-16",
-});
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -306,10 +304,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const invoice = await stripe.invoices.retrieve(subscription.latest_invoice as string, {
           expand: ['payment_intent'],
         });
+        const paymentIntent = (invoice as any).payment_intent;
 
         res.json({
           subscriptionId: subscription.id,
-          clientSecret: invoice.payment_intent && typeof invoice.payment_intent === 'object' ? (invoice.payment_intent as any).client_secret : null,
+          clientSecret: paymentIntent && typeof paymentIntent === 'object' ? (paymentIntent as any).client_secret : null,
         });
         return;
       } catch (error) {

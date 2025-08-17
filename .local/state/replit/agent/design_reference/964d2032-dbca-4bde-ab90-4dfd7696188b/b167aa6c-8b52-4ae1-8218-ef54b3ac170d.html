@@ -1,0 +1,868 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExamGOAL - Complete Quiz Application</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif']
+                    },
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#059669',
+                        accent: '#dc2626',
+                        warning: '#d97706'
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/heroicons@2.0.18/24/outline/index.js" type="module"></script>
+</head>
+<body class="font-inter bg-slate-50">
+
+    <!-- @COMPONENT: NavigationHeader [fixed header with auth and navigation] -->
+    <header class="bg-white shadow-sm border-b border-slate-200 fixed w-full top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                            <span class="text-white font-bold text-sm">EG</span>
+                        </div>
+                        <span class="text-xl font-bold text-slate-900">ExamGOAL</span>
+                    </div>
+                </div>
+                
+                <nav class="hidden md:flex items-center space-x-8">
+                    <a href="#features" class="text-slate-600 hover:text-primary transition-colors">Features</a>
+                    <a href="#pricing" class="text-slate-600 hover:text-primary transition-colors">Pricing</a>
+                    <a href="#about" class="text-slate-600 hover:text-primary transition-colors">About</a>
+                </nav>
+
+                <div class="flex items-center space-x-4">
+                    <button class="text-slate-600 hover:text-primary font-medium transition-colors">
+                        Sign In
+                    </button>
+                    <button class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        Get Started
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: NavigationHeader -->
+
+    <main class="pt-16">
+        <!-- @COMPONENT: HeroSection [main landing section with CTA] -->
+        <section class="bg-gradient-to-br from-blue-50 to-indigo-100 py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid lg:grid-cols-2 gap-12 items-center">
+                    <div class="space-y-8">
+                        <div>
+                            <h1 class="text-5xl font-bold text-slate-900 leading-tight">
+                                Master Your <span class="text-primary">Competitive Exams</span> with ExamGOAL
+                            </h1>
+                            <p class="text-xl text-slate-600 mt-6 leading-relaxed">
+                                Comprehensive quiz platform for JEE Main, JEE Advanced, NEET, SSC CGL, and more. 
+                                Practice with real exam patterns, track progress, and achieve your goals.
+                            </p>
+                        </div>
+                        
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <button class="bg-primary text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-blue-700 transition-colors shadow-lg">
+                                Start Free Trial
+                            </button>
+                            <button class="border-2 border-slate-300 text-slate-700 px-8 py-4 rounded-xl font-semibold text-lg hover:border-primary hover:text-primary transition-colors">
+                                View Demo
+                            </button>
+                        </div>
+
+                        <div class="flex items-center space-x-8 pt-4">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-slate-900">50K+</div>
+                                <div class="text-sm text-slate-600">Active Students</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-slate-900">100K+</div>
+                                <div class="text-sm text-slate-600">Practice Questions</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-slate-900">95%</div>
+                                <div class="text-sm text-slate-600">Success Rate</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <!-- Students studying online with laptops and tablets -->
+                        <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&h=600" 
+                             alt="Students studying online with laptops" 
+                             class="rounded-2xl shadow-2xl w-full">
+                        <div class="absolute -bottom-6 -left-6 bg-white p-6 rounded-xl shadow-lg">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-12 h-12 bg-secondary rounded-full flex items-center justify-center">
+                                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-slate-900">Quiz Completed!</div>
+                                    <div class="text-sm text-slate-600">Score: 95/100</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: HeroSection -->
+
+        <!-- @COMPONENT: StudentDashboard [main user interface preview] -->
+        <section class="py-20 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="text-4xl font-bold text-slate-900 mb-4">Student Dashboard Experience</h2>
+                    <p class="text-xl text-slate-600 max-w-3xl mx-auto">
+                        Intuitive interface designed for focused learning and comprehensive progress tracking
+                    </p>
+                </div>
+
+                <!-- Dashboard Preview -->
+                <div class="bg-slate-100 rounded-2xl p-8 shadow-xl">
+                    <div class="bg-white rounded-xl overflow-hidden shadow-lg">
+                        <!-- Dashboard Header -->
+                        <div class="bg-primary text-white p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-2xl font-bold" data-bind="user.name">Welcome back, Rahul!</h3>
+                                    <p class="text-blue-100 mt-1">Ready for your next practice session?</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-sm text-blue-100">Current Streak</div>
+                                    <div class="text-3xl font-bold" data-bind="user.streak">7 days</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Stats -->
+                        <div class="p-6 border-b border-slate-200">
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-slate-900" data-bind="stats.testsCompleted">124</div>
+                                    <div class="text-sm text-slate-600">Tests Completed</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-secondary" data-bind="stats.averageScore">85%</div>
+                                    <div class="text-sm text-slate-600">Average Score</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-warning" data-bind="stats.hoursStudied">45</div>
+                                    <div class="text-sm text-slate-600">Hours Studied</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-primary" data-bind="stats.rank">#342</div>
+                                    <div class="text-sm text-slate-600">Overall Rank</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Activity & Quick Actions -->
+                        <div class="p-6 grid md:grid-cols-2 gap-8">
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-900 mb-4">Continue Learning</h4>
+                                <div class="space-y-3">
+                                    <!-- @MAP: subjects.map(subject => ( -->
+                                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+                                        <div class="flex items-center space-x-3">
+                                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                                                <span class="text-primary font-semibold">P</span>
+                                            </div>
+                                            <div>
+                                                <div class="font-medium text-slate-900">Physics</div>
+                                                <div class="text-sm text-slate-600">Chapter 12: Waves</div>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-sm font-medium text-slate-900">75% Complete</div>
+                                            <div class="w-20 h-2 bg-slate-200 rounded-full mt-1">
+                                                <div class="w-3/4 h-full bg-primary rounded-full"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- @END_MAP )) -->
+                                    
+                                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer">
+                                        <div class="flex items-center space-x-3">
+                                            <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                                <span class="text-secondary font-semibold">C</span>
+                                            </div>
+                                            <div>
+                                                <div class="font-medium text-slate-900">Chemistry</div>
+                                                <div class="text-sm text-slate-600">Chapter 8: Organic Chemistry</div>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-sm font-medium text-slate-900">60% Complete</div>
+                                            <div class="w-20 h-2 bg-slate-200 rounded-full mt-1">
+                                                <div class="w-3/5 h-full bg-secondary rounded-full"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h4 class="text-lg font-semibold text-slate-900 mb-4">Quick Actions</h4>
+                                <div class="grid gap-3">
+                                    <button class="bg-primary text-white p-4 rounded-lg text-left hover:bg-blue-700 transition-colors">
+                                        <div class="font-semibold">Start Mock Test</div>
+                                        <div class="text-sm text-blue-100">JEE Main 2024 Pattern</div>
+                                    </button>
+                                    <button class="bg-secondary text-white p-4 rounded-lg text-left hover:bg-green-700 transition-colors">
+                                        <div class="font-semibold">Practice Questions</div>
+                                        <div class="text-sm text-green-100">Subject-wise practice</div>
+                                    </button>
+                                    <button class="bg-slate-100 text-slate-900 p-4 rounded-lg text-left hover:bg-slate-200 transition-colors">
+                                        <div class="font-semibold">View Progress</div>
+                                        <div class="text-sm text-slate-600">Detailed analytics</div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: StudentDashboard -->
+
+        <!-- @COMPONENT: QuizInterface [real-time quiz taking experience] -->
+        <section class="py-20 bg-slate-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="text-4xl font-bold text-slate-900 mb-4">Interactive Quiz Interface</h2>
+                    <p class="text-xl text-slate-600 max-w-3xl mx-auto">
+                        Real-time quiz experience with timer, bookmarking, and instant feedback
+                    </p>
+                </div>
+
+                <!-- Quiz Interface Mockup -->
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden max-w-5xl mx-auto">
+                    <!-- Quiz Header with Timer -->
+                    <div class="bg-slate-900 text-white p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-xl font-bold">JEE Main Mock Test 2024</h3>
+                                <p class="text-slate-300">Physics Section</p>
+                            </div>
+                            <div class="flex items-center space-x-6">
+                                <div class="text-center">
+                                    <div class="text-2xl font-bold text-accent" data-bind="quiz.timeRemaining">02:45:30</div>
+                                    <div class="text-sm text-slate-300">Time Remaining</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-xl font-bold">15/30</div>
+                                    <div class="text-sm text-slate-300">Questions</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Progress Bar -->
+                        <div class="mt-4">
+                            <div class="w-full h-2 bg-slate-700 rounded-full">
+                                <div class="w-1/2 h-full bg-primary rounded-full"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex">
+                        <!-- Question Area -->
+                        <div class="flex-1 p-8">
+                            <div class="mb-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <span class="text-sm font-medium text-slate-600">Question 15 of 30</span>
+                                    <div class="flex items-center space-x-2">
+                                        <button class="p-2 text-slate-400 hover:text-warning transition-colors" data-event="click:bookmarkQuestion">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+                                            </svg>
+                                        </button>
+                                        <span class="text-sm text-slate-500">Bookmark</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="prose max-w-none">
+                                    <p class="text-lg text-slate-900 leading-relaxed" data-mock="true">
+                                        A particle is projected vertically upward with a velocity of 20 m/s. 
+                                        If the acceleration due to gravity is 10 m/s², what is the maximum height reached by the particle?
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Multiple Choice Options -->
+                            <div class="space-y-3">
+                                <!-- @MAP: question.options.map(option => ( -->
+                                <label class="flex items-center p-4 border-2 border-slate-200 rounded-lg cursor-pointer hover:border-primary hover:bg-blue-50 transition-all">
+                                    <input type="radio" name="answer" value="A" class="sr-only">
+                                    <div class="w-6 h-6 border-2 border-slate-300 rounded-full mr-4 flex items-center justify-center">
+                                        <div class="w-3 h-3 bg-primary rounded-full hidden"></div>
+                                    </div>
+                                    <span class="font-medium text-slate-700 mr-3">A.</span>
+                                    <span class="text-slate-900" data-mock="true">10 meters</span>
+                                </label>
+                                <!-- @END_MAP )) -->
+                                
+                                <label class="flex items-center p-4 border-2 border-primary bg-blue-50 rounded-lg cursor-pointer">
+                                    <input type="radio" name="answer" value="B" class="sr-only" checked>
+                                    <div class="w-6 h-6 border-2 border-primary rounded-full mr-4 flex items-center justify-center">
+                                        <div class="w-3 h-3 bg-primary rounded-full"></div>
+                                    </div>
+                                    <span class="font-medium text-slate-700 mr-3">B.</span>
+                                    <span class="text-slate-900" data-mock="true">20 meters</span>
+                                </label>
+                                
+                                <label class="flex items-center p-4 border-2 border-slate-200 rounded-lg cursor-pointer hover:border-primary hover:bg-blue-50 transition-all">
+                                    <input type="radio" name="answer" value="C" class="sr-only">
+                                    <div class="w-6 h-6 border-2 border-slate-300 rounded-full mr-4 flex items-center justify-center">
+                                        <div class="w-3 h-3 bg-primary rounded-full hidden"></div>
+                                    </div>
+                                    <span class="font-medium text-slate-700 mr-3">C.</span>
+                                    <span class="text-slate-900" data-mock="true">30 meters</span>
+                                </label>
+                                
+                                <label class="flex items-center p-4 border-2 border-slate-200 rounded-lg cursor-pointer hover:border-primary hover:bg-blue-50 transition-all">
+                                    <input type="radio" name="answer" value="D" class="sr-only">
+                                    <div class="w-6 h-6 border-2 border-slate-300 rounded-full mr-4 flex items-center justify-center">
+                                        <div class="w-3 h-3 bg-primary rounded-full hidden"></div>
+                                    </div>
+                                    <span class="font-medium text-slate-700 mr-3">D.</span>
+                                    <span class="text-slate-900" data-mock="true">40 meters</span>
+                                </label>
+                            </div>
+
+                            <!-- Navigation Buttons -->
+                            <div class="flex items-center justify-between mt-8 pt-6 border-t border-slate-200">
+                                <button class="px-6 py-3 border border-slate-300 text-slate-700 rounded-lg hover:border-primary hover:text-primary transition-colors font-medium" data-event="click:previousQuestion">
+                                    ← Previous
+                                </button>
+                                <div class="flex space-x-3">
+                                    <button class="px-6 py-3 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors font-medium" data-event="click:clearResponse">
+                                        Clear
+                                    </button>
+                                    <button class="px-6 py-3 bg-warning text-white rounded-lg hover:bg-orange-600 transition-colors font-medium" data-event="click:markForReview">
+                                        Mark for Review
+                                    </button>
+                                </div>
+                                <button class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-blue-700 transition-colors font-medium" data-event="click:nextQuestion">
+                                    Next →
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Question Navigation Panel -->
+                        <div class="w-80 border-l border-slate-200 bg-slate-50 p-6">
+                            <h4 class="font-semibold text-slate-900 mb-4">Question Navigator</h4>
+                            
+                            <div class="grid grid-cols-5 gap-2 mb-6">
+                                <!-- @MAP: Array.from({length: 30}).map((_, index) => ( -->
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-secondary text-white" data-question="1">1</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="2">2</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-warning text-white" data-question="3">3</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="4">4</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="5">5</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="6">6</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-secondary text-white" data-question="7">7</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="8">8</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="9">9</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="10">10</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="11">11</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="12">12</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="13">13</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-slate-200 text-slate-700 hover:bg-slate-300 transition-colors" data-question="14">14</button>
+                                <button class="w-10 h-10 rounded-lg font-medium text-sm bg-primary text-white border-2 border-blue-800" data-question="15">15</button>
+                                <!-- Continue for remaining questions -->
+                                <!-- @END_MAP )) -->
+                            </div>
+
+                            <div class="space-y-3 text-sm">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-4 h-4 bg-secondary rounded"></div>
+                                    <span class="text-slate-600">Answered (7)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-4 h-4 bg-slate-200 rounded"></div>
+                                    <span class="text-slate-600">Not Answered (21)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-4 h-4 bg-warning rounded"></div>
+                                    <span class="text-slate-600">Marked for Review (2)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-4 h-4 bg-primary border-2 border-blue-800 rounded"></div>
+                                    <span class="text-slate-600">Current Question</span>
+                                </div>
+                            </div>
+
+                            <button class="w-full mt-6 bg-accent text-white py-3 rounded-lg font-semibold hover:bg-red-700 transition-colors" data-event="click:submitQuiz">
+                                Submit Test
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: QuizInterface -->
+
+        <!-- @COMPONENT: AdminPanel [admin interface preview] -->
+        <section class="py-20 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="text-4xl font-bold text-slate-900 mb-4">Comprehensive Admin Panel</h2>
+                    <p class="text-xl text-slate-600 max-w-3xl mx-auto">
+                        Powerful tools for content management, user analytics, and system administration
+                    </p>
+                </div>
+
+                <!-- Admin Dashboard Preview -->
+                <div class="bg-slate-100 rounded-2xl p-8 shadow-xl">
+                    <div class="bg-white rounded-xl overflow-hidden shadow-lg">
+                        <!-- Admin Header -->
+                        <div class="bg-slate-900 text-white p-6">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-4">
+                                    <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
+                                        <span class="text-white font-bold">A</span>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-xl font-bold">Admin Dashboard</h3>
+                                        <p class="text-slate-300">examgoal.com/admin</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <button class="text-slate-300 hover:text-white transition-colors">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-5 5v-5z"></path>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9h5v5H9z"></path>
+                                        </svg>
+                                    </button>
+                                    <span class="text-slate-300" data-bind="admin.name">Admin User</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex">
+                            <!-- Admin Sidebar -->
+                            <div class="w-64 bg-slate-50 border-r border-slate-200 p-6">
+                                <nav class="space-y-2">
+                                    <a href="#" class="flex items-center space-x-3 px-3 py-2 bg-primary text-white rounded-lg">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                        </svg>
+                                        <span class="font-medium">Dashboard</span>
+                                    </a>
+                                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+                                        </svg>
+                                        <span class="font-medium">Users</span>
+                                    </a>
+                                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                        <span class="font-medium">Questions</span>
+                                    </a>
+                                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                                        </svg>
+                                        <span class="font-medium">Exams</span>
+                                    </a>
+                                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                                        </svg>
+                                        <span class="font-medium">Subscriptions</span>
+                                    </a>
+                                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                                        </svg>
+                                        <span class="font-medium">Analytics</span>
+                                    </a>
+                                </nav>
+                            </div>
+
+                            <!-- Admin Main Content -->
+                            <div class="flex-1 p-8">
+                                <!-- Stats Overview -->
+                                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                                    <div class="bg-primary text-white p-6 rounded-xl">
+                                        <div class="text-3xl font-bold" data-bind="stats.totalUsers">12,543</div>
+                                        <div class="text-blue-100 mt-1">Total Users</div>
+                                        <div class="text-sm text-blue-100 mt-2">↗ +12% from last month</div>
+                                    </div>
+                                    <div class="bg-secondary text-white p-6 rounded-xl">
+                                        <div class="text-3xl font-bold" data-bind="stats.totalQuestions">8,742</div>
+                                        <div class="text-green-100 mt-1">Questions</div>
+                                        <div class="text-sm text-green-100 mt-2">↗ +5% from last month</div>
+                                    </div>
+                                    <div class="bg-warning text-white p-6 rounded-xl">
+                                        <div class="text-3xl font-bold" data-bind="stats.activeSubscriptions">3,421</div>
+                                        <div class="text-orange-100 mt-1">Active Subscriptions</div>
+                                        <div class="text-sm text-orange-100 mt-2">↗ +8% from last month</div>
+                                    </div>
+                                    <div class="bg-slate-700 text-white p-6 rounded-xl">
+                                        <div class="text-3xl font-bold" data-bind="stats.monthlyRevenue">₹2,84,500</div>
+                                        <div class="text-slate-300 mt-1">Monthly Revenue</div>
+                                        <div class="text-sm text-slate-300 mt-2">↗ +15% from last month</div>
+                                    </div>
+                                </div>
+
+                                <!-- Recent Activity & Management -->
+                                <div class="grid md:grid-cols-2 gap-8">
+                                    <div class="bg-slate-50 p-6 rounded-xl">
+                                        <h4 class="text-lg font-semibold text-slate-900 mb-4">Recent Activity</h4>
+                                        <div class="space-y-4">
+                                            <!-- @MAP: recentActivity.map(activity => ( -->
+                                            <div class="flex items-center space-x-3 p-3 bg-white rounded-lg">
+                                                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
+                                                    </svg>
+                                                </div>
+                                                <div class="flex-1">
+                                                    <div class="font-medium text-slate-900" data-mock="true">New user registration</div>
+                                                    <div class="text-sm text-slate-600" data-mock="true">rahul.sharma@email.com</div>
+                                                </div>
+                                                <div class="text-sm text-slate-500">2m ago</div>
+                                            </div>
+                                            <!-- @END_MAP )) -->
+                                            
+                                            <div class="flex items-center space-x-3 p-3 bg-white rounded-lg">
+                                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                                    <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                                    </svg>
+                                                </div>
+                                                <div class="flex-1">
+                                                    <div class="font-medium text-slate-900" data-mock="true">Quiz completed</div>
+                                                    <div class="text-sm text-slate-600" data-mock="true">JEE Main Mock Test by priya.singh</div>
+                                                </div>
+                                                <div class="text-sm text-slate-500">5m ago</div>
+                                            </div>
+                                            
+                                            <div class="flex items-center space-x-3 p-3 bg-white rounded-lg">
+                                                <div class="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
+                                                    <svg class="w-5 h-5 text-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                                                    </svg>
+                                                </div>
+                                                <div class="flex-1">
+                                                    <div class="font-medium text-slate-900" data-mock="true">New subscription</div>
+                                                    <div class="text-sm text-slate-600" data-mock="true">Premium Plan - ₹1,999</div>
+                                                </div>
+                                                <div class="text-sm text-slate-500">8m ago</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-slate-50 p-6 rounded-xl">
+                                        <h4 class="text-lg font-semibold text-slate-900 mb-4">Quick Actions</h4>
+                                        <div class="grid gap-3">
+                                            <button class="bg-primary text-white p-4 rounded-lg text-left hover:bg-blue-700 transition-colors" data-event="click:addQuestion">
+                                                <div class="font-semibold">Add New Question</div>
+                                                <div class="text-sm text-blue-100">Create question with options</div>
+                                            </button>
+                                            <button class="bg-secondary text-white p-4 rounded-lg text-left hover:bg-green-700 transition-colors" data-event="click:bulkImport">
+                                                <div class="font-semibold">Bulk Import</div>
+                                                <div class="text-sm text-green-100">Upload questions from CSV</div>
+                                            </button>
+                                            <button class="bg-warning text-white p-4 rounded-lg text-left hover:bg-orange-600 transition-colors" data-event="click:viewReports">
+                                                <div class="font-semibold">View Reports</div>
+                                                <div class="text-sm text-orange-100">Analytics and insights</div>
+                                            </button>
+                                            <button class="bg-slate-700 text-white p-4 rounded-lg text-left hover:bg-slate-800 transition-colors" data-event="click:manageUsers">
+                                                <div class="font-semibold">Manage Users</div>
+                                                <div class="text-sm text-slate-300">User administration</div>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: AdminPanel -->
+
+        <!-- @COMPONENT: FeaturesSection [key features showcase] -->
+        <section id="features" class="py-20 bg-slate-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="text-4xl font-bold text-slate-900 mb-4">Comprehensive Learning Platform</h2>
+                    <p class="text-xl text-slate-600 max-w-3xl mx-auto">
+                        Everything you need to excel in competitive exams with advanced features and analytics
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Feature Cards -->
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mb-6">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Real-time Quiz Engine</h3>
+                        <p class="text-slate-600">Advanced timer functionality, instant feedback, and seamless question navigation for optimal exam practice.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="w-12 h-12 bg-secondary rounded-xl flex items-center justify-center mb-6">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2-2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Advanced Analytics</h3>
+                        <p class="text-slate-600">Detailed performance tracking, subject-wise analysis, and personalized improvement recommendations.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="w-12 h-12 bg-warning rounded-xl flex items-center justify-center mb-6">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Comprehensive Content</h3>
+                        <p class="text-slate-600">Extensive question banks for JEE, NEET, SSC CGL, and more with previous year papers and mock tests.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="w-12 h-12 bg-primary rounded-xl flex items-center justify-center mb-6">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Cross-Platform Access</h3>
+                        <p class="text-slate-600">Seamless experience across Android, iOS, and web platforms with offline quiz capabilities.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="w-12 h-12 bg-secondary rounded-xl flex items-center justify-center mb-6">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Admin Management</h3>
+                        <p class="text-slate-600">Powerful admin panel for content management, user analytics, and subscription monitoring.</p>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-xl shadow-lg hover:shadow-xl transition-shadow">
+                        <div class="w-12 h-12 bg-warning rounded-xl flex items-center justify-center mb-6">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-900 mb-3">Subscription Plans</h3>
+                        <p class="text-slate-600">Flexible pricing with Stripe integration, usage tracking, and seamless plan upgrades.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- @END_COMPONENT: FeaturesSection -->
+
+        <!-- @COMPONENT: AuthenticationModal [login/signup overlay] -->
+        <div id="authModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50" data-modal="auth">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden">
+                <div class="p-8">
+                    <div class="text-center mb-8">
+                        <h2 class="text-2xl font-bold text-slate-900 mb-2">Welcome to ExamGOAL</h2>
+                        <p class="text-slate-600">Sign in to start your exam preparation journey</p>
+                    </div>
+
+                    <form class="space-y-6" data-implementation="Handle authentication with Clerk">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-slate-700 mb-2">Email Address</label>
+                            <input type="email" id="email" name="email" required 
+                                   class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
+                                   placeholder="your.email@example.com" data-mock="true">
+                        </div>
+                        
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-slate-700 mb-2">Password</label>
+                            <input type="password" id="password" name="password" required 
+                                   class="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
+                                   placeholder="Enter your password" data-mock="true">
+                        </div>
+
+                        <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors" data-event="click:handleLogin">
+                            Sign In
+                        </button>
+                        
+                        <div class="relative">
+                            <div class="absolute inset-0 flex items-center">
+                                <div class="w-full border-t border-slate-300"></div>
+                            </div>
+                            <div class="relative flex justify-center text-sm">
+                                <span class="px-2 bg-white text-slate-500">Or continue with</span>
+                            </div>
+                        </div>
+
+                        <button type="button" class="w-full flex items-center justify-center px-4 py-3 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors" data-event="click:handleGoogleAuth">
+                            <svg class="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                            </svg>
+                            Continue with Google
+                        </button>
+                    </form>
+
+                    <p class="text-center text-sm text-slate-600 mt-6">
+                        Don't have an account? 
+                        <a href="#" class="text-primary hover:text-blue-700 font-medium" data-event="click:showSignup">Sign up here</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: AuthenticationModal -->
+
+    </main>
+
+    <!-- @COMPONENT: Footer [site footer with links] -->
+    <footer class="bg-slate-900 text-white py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-4 gap-8">
+                <div class="space-y-4">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                            <span class="text-white font-bold text-sm">EG</span>
+                        </div>
+                        <span class="text-xl font-bold">ExamGOAL</span>
+                    </div>
+                    <p class="text-slate-300 leading-relaxed">
+                        Comprehensive quiz platform for competitive exam preparation with advanced analytics and cross-platform support.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold mb-4">Exams</h4>
+                    <ul class="space-y-2 text-slate-300">
+                        <li><a href="#" class="hover:text-white transition-colors">JEE Main</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">JEE Advanced</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">NEET</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">SSC CGL</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold mb-4">Platform</h4>
+                    <ul class="space-y-2 text-slate-300">
+                        <li><a href="#" class="hover:text-white transition-colors">Web App</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Android App</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">iOS App</a></li>
+                        <li><a href="/admin" class="hover:text-white transition-colors">Admin Panel</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold mb-4">Support</h4>
+                    <ul class="space-y-2 text-slate-300">
+                        <li><a href="#" class="hover:text-white transition-colors">Help Center</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Contact Us</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">Terms of Service</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-700 mt-12 pt-8 text-center text-slate-300">
+                <p>&copy; 2024 ExamGOAL. All rights reserved. Built with Next.js, GraphQL, and Prisma.</p>
+            </div>
+        </div>
+    </footer>
+    <!-- @END_COMPONENT: Footer -->
+
+    <script>
+        // TODO: Implement authentication with Clerk
+        // TODO: Implement GraphQL API calls with Apollo Client
+        // TODO: Implement real-time quiz functionality
+        // TODO: Implement subscription management with Stripe
+        
+        (function() {
+            // Modal functionality
+            const authButtons = document.querySelectorAll('[data-event*="handleLogin"], [data-event*="handleGoogleAuth"]');
+            const modal = document.getElementById('authModal');
+            
+            // Show modal when auth buttons are clicked
+            document.addEventListener('click', function(e) {
+                if (e.target.textContent.includes('Sign In') || e.target.textContent.includes('Get Started')) {
+                    e.preventDefault();
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+                
+                // Close modal when clicking outside
+                if (e.target === modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            });
+
+            // Quiz navigation simulation
+            document.addEventListener('click', function(e) {
+                if (e.target.hasAttribute('data-question')) {
+                    e.preventDefault();
+                    // TODO: Implement question navigation
+                    console.log('Navigate to question:', e.target.getAttribute('data-question'));
+                }
+            });
+
+            // Radio button selection simulation
+            document.addEventListener('click', function(e) {
+                if (e.target.type === 'radio' || e.target.closest('label[class*="border"]')) {
+                    const label = e.target.closest('label') || e.target;
+                    const allLabels = document.querySelectorAll('label[class*="border"]');
+                    
+                    // Reset all options
+                    allLabels.forEach(l => {
+                        l.classList.remove('border-primary', 'bg-blue-50');
+                        l.classList.add('border-slate-200');
+                        const dot = l.querySelector('.w-3.h-3');
+                        if (dot) dot.classList.add('hidden');
+                    });
+                    
+                    // Highlight selected option
+                    if (label.classList.contains('border')) {
+                        label.classList.remove('border-slate-200');
+                        label.classList.add('border-primary', 'bg-blue-50');
+                        const dot = label.querySelector('.w-3.h-3');
+                        if (dot) dot.classList.remove('hidden');
+                    }
+                }
+            });
+
+            // Smooth scrolling for navigation links
+            document.addEventListener('click', function(e) {
+                if (e.target.getAttribute('href') && e.target.getAttribute('href').startsWith('#')) {
+                    e.preventDefault();
+                    const target = document.querySelector(e.target.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth' });
+                    }
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

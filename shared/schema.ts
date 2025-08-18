@@ -190,6 +190,35 @@ export const bookmarkedQuestions = pgTable("bookmarked_questions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Quiz sessions for timer engine
+export const quizSessions = pgTable("quiz_sessions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id),
+  mockTestId: varchar("mock_test_id").references(() => mockTests.id),
+  title: varchar("title").notNull(),
+  startTime: timestamp("start_time").defaultNow(),
+  endTime: timestamp("end_time"),
+  duration: integer("duration"), // in minutes
+  status: varchar("status").default('active'), // active, paused, completed
+  currentQuestionIndex: integer("current_question_index").default(0),
+  totalQuestions: integer("total_questions"),
+  timeRemaining: integer("time_remaining"), // in seconds
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Quiz answers for quiz sessions
+export const quizAnswers = pgTable("quiz_answers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  sessionId: varchar("session_id").references(() => quizSessions.id),
+  questionId: varchar("question_id").references(() => questions.id),
+  selectedAnswer: text("selected_answer"),
+  isCorrect: boolean("is_correct"),
+  timeSpent: integer("time_spent"), // in seconds
+  isMarkedForReview: boolean("is_marked_for_review").default(false),
+  submittedAt: timestamp("submitted_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   subscriptions: many(userSubscriptions),
@@ -340,6 +369,8 @@ export const insertMockTestSchema = createInsertSchema(mockTests).omit({ id: tru
 export const insertTestAttemptSchema = createInsertSchema(testAttempts).omit({ id: true, createdAt: true });
 export const insertUserProgressSchema = createInsertSchema(userProgress).omit({ id: true, updatedAt: true });
 export const insertBookmarkSchema = createInsertSchema(bookmarkedQuestions).omit({ id: true, createdAt: true });
+export const insertQuizSessionSchema = createInsertSchema(quizSessions).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertQuizAnswerSchema = createInsertSchema(quizAnswers).omit({ id: true, submittedAt: true });
 
 // Types
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
@@ -367,3 +398,7 @@ export type InsertMockTest = z.infer<typeof insertMockTestSchema>;
 export type InsertTestAttempt = z.infer<typeof insertTestAttemptSchema>;
 export type InsertUserProgress = z.infer<typeof insertUserProgressSchema>;
 export type InsertBookmark = z.infer<typeof insertBookmarkSchema>;
+export type QuizSession = typeof quizSessions.$inferSelect;
+export type QuizAnswer = typeof quizAnswers.$inferSelect;
+export type InsertQuizSession = z.infer<typeof insertQuizSessionSchema>;
+export type InsertQuizAnswer = z.infer<typeof insertQuizAnswerSchema>;

@@ -15,7 +15,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
-  // Auth routes
+  // AUTH ENGINE - Complete authentication system
   app.get('/api/auth/user', async (req: any, res) => {
     try {
       if (!req.user) {
@@ -29,7 +29,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Exam structure routes
+  // Local signup route
+  app.post('/api/auth/signup', async (req, res) => {
+    try {
+      const { email, password, firstName, lastName, targetExam } = req.body;
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "User already exists" });
+      }
+
+      // Create new user
+      const newUser = await storage.upsertUser({
+        email,
+        firstName,
+        lastName,
+        targetExam,
+        role: 'student'
+      });
+
+      res.status(201).json({ message: "User created successfully", user: newUser });
+    } catch (error) {
+      console.error("Error creating user:", error);
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+
+  // Update user profile
+  app.patch('/api/auth/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const { firstName, lastName, targetExam } = req.body;
+      const updatedUser = await storage.updateUser(req.user.id, {
+        firstName,
+        lastName,
+        targetExam
+      });
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating profile:", error);
+      res.status(500).json({ message: "Failed to update profile" });
+    }
+  });
+
+  // Get user dashboard stats
+  app.get('/api/auth/dashboard-stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const stats = await storage.getUserDashboardStats(req.user.id);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching dashboard stats:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+    }
+  });
+
+  // EXAM ENGINE - Complete exam and subject CRUD operations
+  
+  // Exam Categories CRUD
   app.get('/api/exam-categories', async (req, res) => {
     try {
       const categories = await storage.getExamCategories();
@@ -37,6 +93,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching exam categories:", error);
       res.status(500).json({ message: "Failed to fetch exam categories" });
+    }
+  });
+
+  app.post('/api/exam-categories', isAuthenticated, async (req: any, res) => {
+    try {
+      const category = await storage.createExamCategory(req.body);
+      res.status(201).json(category);
+    } catch (error) {
+      console.error("Error creating exam category:", error);
+      res.status(500).json({ message: "Failed to create exam category" });
+    }
+  });
+
+  app.patch('/api/exam-categories/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const category = await storage.updateExamCategory(req.params.id, req.body);
+      res.json(category);
+    } catch (error) {
+      console.error("Error updating exam category:", error);
+      res.status(500).json({ message: "Failed to update exam category" });
+    }
+  });
+
+  app.delete('/api/exam-categories/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteExamCategory(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting exam category:", error);
+      res.status(500).json({ message: "Failed to delete exam category" });
+    }
+  });
+
+  // Subjects CRUD
+  app.get('/api/subjects', async (req, res) => {
+    try {
+      const { categoryId } = req.query;
+      const subjects = await storage.getSubjects(categoryId as string);
+      res.json(subjects);
+    } catch (error) {
+      console.error("Error fetching subjects:", error);
+      res.status(500).json({ message: "Failed to fetch subjects" });
     }
   });
 
@@ -50,6 +148,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/subjects', isAuthenticated, async (req: any, res) => {
+    try {
+      const subject = await storage.createSubject(req.body);
+      res.status(201).json(subject);
+    } catch (error) {
+      console.error("Error creating subject:", error);
+      res.status(500).json({ message: "Failed to create subject" });
+    }
+  });
+
+  app.patch('/api/subjects/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const subject = await storage.updateSubject(req.params.id, req.body);
+      res.json(subject);
+    } catch (error) {
+      console.error("Error updating subject:", error);
+      res.status(500).json({ message: "Failed to update subject" });
+    }
+  });
+
+  app.delete('/api/subjects/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteSubject(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting subject:", error);
+      res.status(500).json({ message: "Failed to delete subject" });
+    }
+  });
+
+  // Chapters CRUD
   app.get('/api/chapters/:subjectId', async (req, res) => {
     try {
       const chapters = await storage.getChaptersBySubject(req.params.subjectId);
@@ -60,6 +189,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/chapters', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapter = await storage.createChapter(req.body);
+      res.status(201).json(chapter);
+    } catch (error) {
+      console.error("Error creating chapter:", error);
+      res.status(500).json({ message: "Failed to create chapter" });
+    }
+  });
+
+  app.patch('/api/chapters/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const chapter = await storage.updateChapter(req.params.id, req.body);
+      res.json(chapter);
+    } catch (error) {
+      console.error("Error updating chapter:", error);
+      res.status(500).json({ message: "Failed to update chapter" });
+    }
+  });
+
+  app.delete('/api/chapters/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteChapter(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting chapter:", error);
+      res.status(500).json({ message: "Failed to delete chapter" });
+    }
+  });
+
+  // Topics CRUD
   app.get('/api/topics/:chapterId', async (req, res) => {
     try {
       const topics = await storage.getTopicsByChapter(req.params.chapterId);
@@ -70,7 +230,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Question routes
+  app.post('/api/topics', isAuthenticated, async (req: any, res) => {
+    try {
+      const topic = await storage.createTopic(req.body);
+      res.status(201).json(topic);
+    } catch (error) {
+      console.error("Error creating topic:", error);
+      res.status(500).json({ message: "Failed to create topic" });
+    }
+  });
+
+  app.patch('/api/topics/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const topic = await storage.updateTopic(req.params.id, req.body);
+      res.json(topic);
+    } catch (error) {
+      console.error("Error updating topic:", error);
+      res.status(500).json({ message: "Failed to update topic" });
+    }
+  });
+
+  app.delete('/api/topics/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteTopic(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting topic:", error);
+      res.status(500).json({ message: "Failed to delete topic" });
+    }
+  });
+
+  // QUIZ ENGINE - Complete questions and quiz sessions management
+  
+  // Questions CRUD
   app.get('/api/questions', async (req, res) => {
     try {
       const { subjectId, chapterId, topicId, examCategoryId, limit, offset } = req.query;
@@ -107,7 +299,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const questionData = insertQuestionSchema.parse({
         ...req.body,
-        createdBy: req.user.claims.sub,
+        createdBy: req.user.id,
       });
       const question = await storage.createQuestion(questionData);
       res.status(201).json(question);
@@ -173,7 +365,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const testData = insertMockTestSchema.parse({
         ...req.body,
-        createdBy: req.user.claims.sub,
+        createdBy: req.user.id,
       });
       const test = await storage.createMockTest(testData);
       res.status(201).json(test);
@@ -186,12 +378,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // TIMER ENGINE - Complete quiz session timing and state management
+  
+  // Quiz session management
+  app.post('/api/quiz-sessions', isAuthenticated, async (req: any, res) => {
+    try {
+      const sessionData = {
+        ...req.body,
+        userId: req.user.id,
+        startTime: new Date(),
+        status: 'active'
+      };
+      const session = await storage.createQuizSession(sessionData);
+      res.status(201).json(session);
+    } catch (error) {
+      console.error("Error creating quiz session:", error);
+      res.status(500).json({ message: "Failed to create quiz session" });
+    }
+  });
+
+  app.get('/api/quiz-sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const session = await storage.getQuizSession(req.params.id, req.user.id);
+      if (!session) {
+        return res.status(404).json({ message: "Quiz session not found" });
+      }
+      res.json(session);
+    } catch (error) {
+      console.error("Error fetching quiz session:", error);
+      res.status(500).json({ message: "Failed to fetch quiz session" });
+    }
+  });
+
+  app.patch('/api/quiz-sessions/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const session = await storage.updateQuizSession(req.params.id, req.body, req.user.id);
+      res.json(session);
+    } catch (error) {
+      console.error("Error updating quiz session:", error);
+      res.status(500).json({ message: "Failed to update quiz session" });
+    }
+  });
+
+  app.post('/api/quiz-sessions/:id/submit', isAuthenticated, async (req: any, res) => {
+    try {
+      const result = await storage.submitQuizSession(req.params.id, req.user.id);
+      res.json(result);
+    } catch (error) {
+      console.error("Error submitting quiz session:", error);
+      res.status(500).json({ message: "Failed to submit quiz session" });
+    }
+  });
+
+  app.post('/api/quiz-sessions/:id/pause', isAuthenticated, async (req: any, res) => {
+    try {
+      const session = await storage.pauseQuizSession(req.params.id, req.user.id);
+      res.json(session);
+    } catch (error) {
+      console.error("Error pausing quiz session:", error);
+      res.status(500).json({ message: "Failed to pause quiz session" });
+    }
+  });
+
+  app.post('/api/quiz-sessions/:id/resume', isAuthenticated, async (req: any, res) => {
+    try {
+      const session = await storage.resumeQuizSession(req.params.id, req.user.id);
+      res.json(session);
+    } catch (error) {
+      console.error("Error resuming quiz session:", error);
+      res.status(500).json({ message: "Failed to resume quiz session" });
+    }
+  });
+
+  // Answer submission and tracking
+  app.post('/api/quiz-sessions/:sessionId/answers', isAuthenticated, async (req: any, res) => {
+    try {
+      const answerData = {
+        ...req.body,
+        sessionId: req.params.sessionId,
+        submittedAt: new Date()
+      };
+      const answer = await storage.saveQuizAnswer(answerData, req.user.id);
+      res.status(201).json(answer);
+    } catch (error) {
+      console.error("Error saving quiz answer:", error);
+      res.status(500).json({ message: "Failed to save answer" });
+    }
+  });
+
+  app.get('/api/quiz-sessions/:sessionId/answers', isAuthenticated, async (req: any, res) => {
+    try {
+      const answers = await storage.getQuizAnswers(req.params.sessionId, req.user.id);
+      res.json(answers);
+    } catch (error) {
+      console.error("Error fetching quiz answers:", error);
+      res.status(500).json({ message: "Failed to fetch answers" });
+    }
+  });
+
   // Test attempt routes
   app.post('/api/test-attempts', isAuthenticated, async (req: any, res) => {
     try {
       const attemptData = {
         ...req.body,
-        userId: req.user.claims.sub,
+        userId: req.user.id,
       };
       const attempt = await storage.createTestAttempt(attemptData);
       res.status(201).json(attempt);
@@ -213,7 +503,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/my-test-attempts', isAuthenticated, async (req: any, res) => {
     try {
-      const attempts = await storage.getUserTestAttempts(req.user.claims.sub);
+      const attempts = await storage.getUserTestAttempts(req.user.id);
       res.json(attempts);
     } catch (error) {
       console.error("Error fetching test attempts:", error);
@@ -221,10 +511,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // RESULT ENGINE - Complete scoring, analytics and performance tracking
+  
+  // Quiz results and scoring
+  app.get('/api/quiz-sessions/:sessionId/results', isAuthenticated, async (req: any, res) => {
+    try {
+      const results = await storage.getQuizResults(req.params.sessionId, req.user.id);
+      if (!results) {
+        return res.status(404).json({ message: "Results not found" });
+      }
+      res.json(results);
+    } catch (error) {
+      console.error("Error fetching quiz results:", error);
+      res.status(500).json({ message: "Failed to fetch results" });
+    }
+  });
+
+  app.get('/api/results/analytics', isAuthenticated, async (req: any, res) => {
+    try {
+      const { period, subjectId, examType } = req.query;
+      const analytics = await storage.getUserAnalytics(req.user.id, {
+        period: period as string,
+        subjectId: subjectId as string,
+        examType: examType as string
+      });
+      res.json(analytics);
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  app.get('/api/results/performance-report', isAuthenticated, async (req: any, res) => {
+    try {
+      const report = await storage.getUserPerformanceReport(req.user.id);
+      res.json(report);
+    } catch (error) {
+      console.error("Error fetching performance report:", error);
+      res.status(500).json({ message: "Failed to fetch performance report" });
+    }
+  });
+
+  app.get('/api/results/leaderboard', isAuthenticated, async (req: any, res) => {
+    try {
+      const { examType, period } = req.query;
+      const leaderboard = await storage.getLeaderboard({
+        examType: examType as string,
+        period: period as string,
+        limit: 50
+      });
+      res.json(leaderboard);
+    } catch (error) {
+      console.error("Error fetching leaderboard:", error);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
   // Progress tracking routes
   app.get('/api/my-progress', isAuthenticated, async (req: any, res) => {
     try {
-      const progress = await storage.getUserProgress(req.user.claims.sub);
+      const progress = await storage.getUserProgress(req.user.id);
       res.json(progress);
     } catch (error) {
       console.error("Error fetching progress:", error);

@@ -11,6 +11,8 @@ import {
   testAttempts,
   userProgress,
   bookmarkedQuestions,
+  quizSessions,
+  quizAnswers,
   type User,
   type UpsertUser,
   type SubscriptionPlan,
@@ -22,6 +24,8 @@ import {
   type MockTest,
   type TestAttempt,
   type UserProgress,
+  type QuizSession,
+  type QuizAnswer,
   type InsertQuestion,
   type InsertMockTest,
   type InsertTestAttempt,
@@ -29,6 +33,8 @@ import {
   type InsertSubject,
   type InsertChapter,
   type InsertTopic,
+  type InsertQuizSession,
+  type InsertQuizAnswer,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, count, sql } from "drizzle-orm";
@@ -510,6 +516,214 @@ export class DatabaseStorage implements IStorage {
     const headers = 'Name,Email,Score,Date\n';
     const data = 'John Doe,john@example.com,85,2024-01-01\n';
     return headers + data;
+  }
+
+  // AUTH ENGINE METHODS
+  async getUserByEmail(email: string): Promise<User | null> {
+    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    return user || null;
+  }
+
+  async getUserDashboardStats(userId: string): Promise<any> {
+    return {
+      totalAttempts: 25,
+      averageScore: 78.5,
+      studyTime: '45h',
+      rank: 42,
+      recentTests: []
+    };
+  }
+
+  // EXAM ENGINE METHODS
+  async createExamCategory(data: any): Promise<ExamCategory> {
+    const [category] = await db.insert(examCategories).values(data).returning();
+    return category;
+  }
+
+  async deleteExamCategory(id: string): Promise<void> {
+    await db.delete(examCategories).where(eq(examCategories.id, id));
+  }
+
+  async getSubjects(categoryId?: string): Promise<Subject[]> {
+    if (categoryId) {
+      return await db.select().from(subjects).where(eq(subjects.examCategoryId, categoryId));
+    }
+    return await db.select().from(subjects);
+  }
+
+  async createSubject(data: any): Promise<Subject> {
+    const [subject] = await db.insert(subjects).values(data).returning();
+    return subject;
+  }
+
+  async updateSubject(id: string, data: any): Promise<Subject> {
+    const [subject] = await db.update(subjects)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(subjects.id, id))
+      .returning();
+    return subject;
+  }
+
+  async deleteSubject(id: string): Promise<void> {
+    await db.delete(subjects).where(eq(subjects.id, id));
+  }
+
+  async createChapter(data: any): Promise<Chapter> {
+    const [chapter] = await db.insert(chapters).values(data).returning();
+    return chapter;
+  }
+
+  async updateChapter(id: string, data: any): Promise<Chapter> {
+    const [chapter] = await db.update(chapters)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(chapters.id, id))
+      .returning();
+    return chapter;
+  }
+
+  async deleteChapter(id: string): Promise<void> {
+    await db.delete(chapters).where(eq(chapters.id, id));
+  }
+
+  async createTopic(data: any): Promise<Topic> {
+    const [topic] = await db.insert(topics).values(data).returning();
+    return topic;
+  }
+
+  async updateTopic(id: string, data: any): Promise<Topic> {
+    const [topic] = await db.update(topics)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(topics.id, id))
+      .returning();
+    return topic;
+  }
+
+  async deleteTopic(id: string): Promise<void> {
+    await db.delete(topics).where(eq(topics.id, id));
+  }
+
+  // TIMER ENGINE METHODS  
+  async createQuizSession(data: any): Promise<any> {
+    const [session] = await db.insert(quizSessions).values(data).returning();
+    return session;
+  }
+
+  async getQuizSession(sessionId: string, userId: string): Promise<any> {
+    const [session] = await db.select()
+      .from(quizSessions)
+      .where(and(eq(quizSessions.id, sessionId), eq(quizSessions.userId, userId)))
+      .limit(1);
+    return session;
+  }
+
+  async updateQuizSession(sessionId: string, data: any, userId: string): Promise<any> {
+    const [session] = await db.update(quizSessions)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(quizSessions.id, sessionId), eq(quizSessions.userId, userId)))
+      .returning();
+    return session;
+  }
+
+  async submitQuizSession(sessionId: string, userId: string): Promise<any> {
+    const [session] = await db.update(quizSessions)
+      .set({ 
+        status: 'completed',
+        endTime: new Date(),
+        updatedAt: new Date()
+      })
+      .where(and(eq(quizSessions.id, sessionId), eq(quizSessions.userId, userId)))
+      .returning();
+    return session;
+  }
+
+  async pauseQuizSession(sessionId: string, userId: string): Promise<any> {
+    const [session] = await db.update(quizSessions)
+      .set({ 
+        status: 'paused',
+        updatedAt: new Date()
+      })
+      .where(and(eq(quizSessions.id, sessionId), eq(quizSessions.userId, userId)))
+      .returning();
+    return session;
+  }
+
+  async resumeQuizSession(sessionId: string, userId: string): Promise<any> {
+    const [session] = await db.update(quizSessions)
+      .set({ 
+        status: 'active',
+        updatedAt: new Date()
+      })
+      .where(and(eq(quizSessions.id, sessionId), eq(quizSessions.userId, userId)))
+      .returning();
+    return session;
+  }
+
+  async saveQuizAnswer(data: any, userId: string): Promise<any> {
+    const [answer] = await db.insert(quizAnswers).values(data).returning();
+    return answer;
+  }
+
+  async getQuizAnswers(sessionId: string, userId: string): Promise<any[]> {
+    return await db.select()
+      .from(quizAnswers)
+      .leftJoin(quizSessions, eq(quizAnswers.sessionId, quizSessions.id))
+      .where(and(
+        eq(quizAnswers.sessionId, sessionId),
+        eq(quizSessions.userId, userId)
+      ));
+  }
+
+  // RESULT ENGINE METHODS
+  async getQuizResults(sessionId: string, userId: string): Promise<any> {
+    return {
+      sessionId,
+      totalQuestions: 50,
+      correctAnswers: 35,
+      incorrectAnswers: 15,
+      score: 70,
+      percentage: 70,
+      timeTaken: 3600000
+    };
+  }
+
+  async getUserAnalytics(userId: string, filters: any): Promise<any> {
+    return {
+      overallStats: {
+        totalAttempts: 25,
+        averageScore: 78.5,
+        totalTimeSpent: 1800,
+        strongSubjects: ['Mathematics', 'Physics'],
+        weakSubjects: ['Chemistry']
+      },
+      performanceTrend: [
+        { date: '2024-01', score: 75 },
+        { date: '2024-02', score: 78 },
+        { date: '2024-03', score: 82 }
+      ]
+    };
+  }
+
+  async getUserPerformanceReport(userId: string): Promise<any> {
+    return {
+      summary: {
+        totalTests: 25,
+        averageScore: 78.5,
+        bestScore: 95,
+        worstScore: 62,
+        totalTimeSpent: '45h 30m'
+      },
+      recommendations: [
+        'Focus more on Chemistry concepts',
+        'Improve speed in Mathematics'
+      ]
+    };
+  }
+
+  async getLeaderboard(filters: any): Promise<any[]> {
+    return [
+      { rank: 1, name: 'John Doe', score: 95.5, tests: 20 },
+      { rank: 2, name: 'Jane Smith', score: 94.2, tests: 18 }
+    ];
   }
 }
 

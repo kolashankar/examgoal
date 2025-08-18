@@ -16,7 +16,7 @@ export function getSession() {
   });
   
   return session({
-    secret: process.env.SESSION_SECRET!,
+    secret: process.env.SESSION_SECRET || 'default-secret-for-development',
     store: sessionStore,
     resave: false,
     saveUninitialized: false,

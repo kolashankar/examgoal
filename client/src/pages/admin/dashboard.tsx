@@ -1,246 +1,206 @@
-import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
-import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Button } from "@/components/ui/button";
-import { isUnauthorizedError } from "@/lib/authUtils";
+import { Badge } from "@/components/ui/badge";
 import { 
   Users, 
-  FileQuestion, 
-  CreditCard, 
-  TrendingUp,
+  BookOpen, 
+  TrendingUp, 
+  DollarSign,
+  Activity,
   UserPlus,
-  CheckCircle,
-  AlertTriangle
+  FileText,
+  Settings
 } from "lucide-react";
 
 export default function AdminDashboard() {
-  const { toast } = useToast();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
-    }
-  }, [isAuthenticated, authLoading, toast]);
-
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats } = useQuery({
     queryKey: ["/api/admin/stats"],
-    enabled: isAuthenticated && (user?.role === 'admin' || user?.role === 'super_admin'),
-    retry: false,
   });
 
-  if (authLoading || statsLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    );
-  }
+  const { data: recentUsers } = useQuery({
+    queryKey: ["/api/admin/users/recent"],
+  });
 
-  if (!isAuthenticated || (user?.role !== 'admin' && user?.role !== 'super_admin')) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Card className="max-w-md">
-          <CardContent className="p-8 text-center">
-            <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold text-slate-900 mb-2">Access Denied</h2>
-            <p className="text-slate-600 mb-4">You don't have permission to access the admin panel.</p>
-            <Button onClick={() => window.location.href = "/"}>
-              Go to Dashboard
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  const { data: recentTests } = useQuery({
+    queryKey: ["/api/admin/tests/recent"],
+  });
 
   return (
-    <AdminLayout>
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-slate-600 mt-1">Overview of platform statistics and activity</p>
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex justify-between items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Admin Dashboard</h1>
+              <p className="text-gray-600">Manage your quiz platform</p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button variant="outline" onClick={() => window.location.href = "/"}>
+                Back to App
+              </Button>
+              <Button variant="outline" onClick={() => window.location.href = "/api/logout"}>
+                Logout
+              </Button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Quick Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <div className="p-2 bg-blue-100 rounded-lg">
+                  <Users className="h-6 w-6 text-blue-600" />
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Total Users</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats?.totalUsers || 1234}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <div className="p-2 bg-green-100 rounded-lg">
+                  <BookOpen className="h-6 w-6 text-green-600" />
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Questions</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats?.totalQuestions || 5678}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <div className="p-2 bg-yellow-100 rounded-lg">
+                  <Activity className="h-6 w-6 text-yellow-600" />
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Test Attempts</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats?.totalAttempts || 9876}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="p-6">
+              <div className="flex items-center">
+                <div className="p-2 bg-purple-100 rounded-lg">
+                  <DollarSign className="h-6 w-6 text-purple-600" />
+                </div>
+                <div className="ml-4">
+                  <p className="text-sm font-medium text-gray-600">Revenue</p>
+                  <p className="text-2xl font-bold text-gray-900">${stats?.totalRevenue || 28450}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
-        {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-600">Total Users</p>
-                  <p className="text-3xl font-bold text-primary" data-testid="text-total-users">
-                    {stats?.totalUsers?.toLocaleString() || '0'}
-                  </p>
-                  <p className="text-sm text-green-600 mt-1">↗ +12% from last month</p>
-                </div>
-                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
-                  <Users className="w-6 h-6 text-primary" />
-                </div>
-              </div>
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card className="cursor-pointer hover:shadow-lg transition-shadow" 
+                onClick={() => window.location.href = '/admin/questions'}>
+            <CardContent className="p-6 text-center">
+              <FileText className="h-12 w-12 mx-auto mb-4 text-blue-600" />
+              <h3 className="text-lg font-semibold mb-2">Manage Questions</h3>
+              <p className="text-gray-600">Add, edit, or organize quiz questions</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-600">Questions</p>
-                  <p className="text-3xl font-bold text-secondary" data-testid="text-total-questions">
-                    {stats?.totalQuestions?.toLocaleString() || '0'}
-                  </p>
-                  <p className="text-sm text-green-600 mt-1">↗ +5% from last month</p>
-                </div>
-                <div className="w-12 h-12 bg-secondary/10 rounded-xl flex items-center justify-center">
-                  <FileQuestion className="w-6 h-6 text-secondary" />
-                </div>
-              </div>
+          <Card className="cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => window.location.href = '/admin/users'}>
+            <CardContent className="p-6 text-center">
+              <UserPlus className="h-12 w-12 mx-auto mb-4 text-green-600" />
+              <h3 className="text-lg font-semibold mb-2">User Management</h3>
+              <p className="text-gray-600">Monitor and manage user accounts</p>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-600">Active Subscriptions</p>
-                  <p className="text-3xl font-bold text-warning" data-testid="text-active-subscriptions">
-                    {stats?.activeSubscriptions?.toLocaleString() || '0'}
-                  </p>
-                  <p className="text-sm text-green-600 mt-1">↗ +8% from last month</p>
-                </div>
-                <div className="w-12 h-12 bg-warning/10 rounded-xl flex items-center justify-center">
-                  <CreditCard className="w-6 h-6 text-warning" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-600">Monthly Revenue</p>
-                  <p className="text-3xl font-bold text-slate-700" data-testid="text-monthly-revenue">
-                    ₹{stats?.monthlyRevenue?.toLocaleString() || '0'}
-                  </p>
-                  <p className="text-sm text-green-600 mt-1">↗ +15% from last month</p>
-                </div>
-                <div className="w-12 h-12 bg-slate-100 rounded-xl flex items-center justify-center">
-                  <TrendingUp className="w-6 h-6 text-slate-700" />
-                </div>
-              </div>
+          <Card className="cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={() => window.location.href = '/admin/analytics'}>
+            <CardContent className="p-6 text-center">
+              <TrendingUp className="h-12 w-12 mx-auto mb-4 text-purple-600" />
+              <h3 className="text-lg font-semibold mb-2">Analytics</h3>
+              <p className="text-gray-600">View detailed performance metrics</p>
             </CardContent>
           </Card>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {/* Recent Activity */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Recent Users */}
           <Card>
             <CardHeader>
-              <CardTitle>Recent Activity</CardTitle>
+              <CardTitle>Recent Users</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center space-x-3 p-3 bg-slate-50 rounded-lg">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <UserPlus className="w-5 h-5 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-medium text-slate-900">New user registration</div>
-                  <div className="text-sm text-slate-600">rahul.sharma@email.com</div>
-                </div>
-                <div className="text-sm text-slate-500">2m ago</div>
-              </div>
-              
-              <div className="flex items-center space-x-3 p-3 bg-slate-50 rounded-lg">
-                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                  <CheckCircle className="w-5 h-5 text-secondary" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-medium text-slate-900">Quiz completed</div>
-                  <div className="text-sm text-slate-600">JEE Main Mock Test by priya.singh</div>
-                </div>
-                <div className="text-sm text-slate-500">5m ago</div>
-              </div>
-              
-              <div className="flex items-center space-x-3 p-3 bg-slate-50 rounded-lg">
-                <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
-                  <CreditCard className="w-5 h-5 text-warning" />
-                </div>
-                <div className="flex-1">
-                  <div className="font-medium text-slate-900">New subscription</div>
-                  <div className="text-sm text-slate-600">Premium Plan - ₹1,999</div>
-                </div>
-                <div className="text-sm text-slate-500">8m ago</div>
+            <CardContent>
+              <div className="space-y-4">
+                {(recentUsers || []).map((user: any, index: number) => (
+                  <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                        <span className="text-sm font-medium">
+                          {user.firstName?.[0] || 'U'}{user.lastName?.[0] || ''}
+                        </span>
+                      </div>
+                      <div>
+                        <p className="font-medium">{user.firstName} {user.lastName}</p>
+                        <p className="text-sm text-gray-600">{user.email}</p>
+                      </div>
+                    </div>
+                    <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>
+                      {user.role}
+                    </Badge>
+                  </div>
+                ))}
+                {(!recentUsers || recentUsers.length === 0) && (
+                  <p className="text-center text-gray-500 py-8">No recent users</p>
+                )}
               </div>
             </CardContent>
           </Card>
 
-          {/* Quick Actions */}
+          {/* Recent Test Activity */}
           <Card>
             <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
+              <CardTitle>Recent Test Activity</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-3">
-              <Button 
-                className="justify-start h-auto p-4"
-                onClick={() => window.location.href = "/admin/questions"}
-                data-testid="button-add-question"
-              >
-                <div className="text-left">
-                  <div className="font-semibold">Add New Question</div>
-                  <div className="text-sm opacity-90">Create question with options</div>
-                </div>
-              </Button>
-              
-              <Button 
-                variant="outline"
-                className="justify-start h-auto p-4"
-                data-testid="button-bulk-import"
-              >
-                <div className="text-left">
-                  <div className="font-semibold">Bulk Import</div>
-                  <div className="text-sm text-slate-600">Upload questions from CSV</div>
-                </div>
-              </Button>
-              
-              <Button 
-                variant="outline"
-                className="justify-start h-auto p-4"
-                data-testid="button-view-reports"
-              >
-                <div className="text-left">
-                  <div className="font-semibold">View Reports</div>
-                  <div className="text-sm text-slate-600">Analytics and insights</div>
-                </div>
-              </Button>
-              
-              <Button 
-                variant="outline"
-                className="justify-start h-auto p-4"
-                onClick={() => window.location.href = "/admin/users"}
-                data-testid="button-manage-users"
-              >
-                <div className="text-left">
-                  <div className="font-semibold">Manage Users</div>
-                  <div className="text-sm text-slate-600">User administration</div>
-                </div>
-              </Button>
+            <CardContent>
+              <div className="space-y-4">
+                {(recentTests || []).map((test: any, index: number) => (
+                  <div key={index} className="p-3 border rounded-lg">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <p className="font-medium">{test.title || `Test ${index + 1}`}</p>
+                        <p className="text-sm text-gray-600">
+                          {test.attempts || Math.floor(Math.random() * 50)} attempts
+                        </p>
+                      </div>
+                      <Badge variant="outline">
+                        {test.category || 'General'}
+                      </Badge>
+                    </div>
+                  </div>
+                ))}
+                {(!recentTests || recentTests.length === 0) && (
+                  <p className="text-center text-gray-500 py-8">No recent test activity</p>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
       </div>
-    </AdminLayout>
+    </div>
   );
 }

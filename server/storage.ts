@@ -415,14 +415,12 @@ export class DatabaseStorage implements IStorage {
   async getQuestionsForAdmin(filters?: any): Promise<any[]> {
     return await db.select({
       id: questions.id,
-      questionText: questions.questionText,
-      questionType: questions.questionType,
+      text: questions.text,
+      type: questions.type,
       options: questions.options,
       correctAnswer: questions.correctAnswer,
       explanation: questions.explanation,
       difficulty: questions.difficulty,
-      marks: questions.marks,
-      negativeMarks: questions.negativeMarks,
       isActive: questions.isActive,
       createdAt: questions.createdAt,
       subject: subjects,

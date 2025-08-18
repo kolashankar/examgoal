@@ -6,6 +6,10 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Health check endpoint
+app.get("/", (req, res) => res.send("ExamGoal API Running ✅"));
+app.get("/api/health", (req, res) => res.json({ status: "healthy", timestamp: new Date().toISOString() }));
+
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;

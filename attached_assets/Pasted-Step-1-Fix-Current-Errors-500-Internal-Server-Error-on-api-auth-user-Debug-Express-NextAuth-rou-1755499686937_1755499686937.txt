@@ -1,0 +1,136 @@
+Step 1: Fix Current Errors
+
+500 Internal Server Error on /api/auth/user:
+
+Debug Express/NextAuth route. Ensure GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and NEXTAUTH_URL are set correctly in .env.
+
+Add proper error logging (console.error(err) inside the auth handler).
+
+Ensure PostgreSQL is running and DATABASE_URL is valid.
+
+net::ERR_CONNECTION_REFUSED (http://localhost:5000/):
+
+Ensure backend server (server/index.ts) starts successfully without crashes.
+
+Add health-check endpoint:
+
+app.get("/", (req, res) => res.send("ExamGoal API Running ✅"));
+
+
+Verify that PORT=5000 is not blocked or conflicting.
+
+Stripe.js HTTPS Warning:
+
+In development, allow HTTP → stripe.setPublishableKey() works locally.
+
+In production, enforce HTTPS (use Vercel/Render/NGINX SSL).
+
+⚙️ Step 2: Backend Architecture
+Tech Stack:
+
+Backend: Node.js (Express or NestJS) + TypeScript.
+
+Database: PostgreSQL (via Drizzle ORM).
+
+Auth: NextAuth.js (Google + Email).
+
+Payments: Stripe SDK.
+
+Engines (Modules):
+
+User Authentication Engine
+
+JWT/Session auth (NextAuth).
+
+Roles: student, admin.
+
+Quiz Engine
+
+Entities: Subject → Chapter → Topic → Question.
+
+Question types: MCQ, True/False, Short Answer.
+
+CRUD APIs for admin.
+
+Dropdown menus with enable/disable toggle.
+
+Exam Engine
+
+Exam = set of questions from selected subjects/chapters/topics.
+
+Config: duration, attempts allowed, start/end date.
+
+Randomization of questions.
+
+Timer Engine
+
+Global exam timer (e.g., 60 min total).
+
+Per-question optional timer.
+
+Auto-submit on timeout.
+
+Scoring & Result Engine
+
+Evaluate answers instantly.
+
+Negative/partial marking.
+
+Scorecard API (total score, per-section breakdown).
+
+Analytics Engine
+
+Student insights: accuracy, weak areas, avg. time.
+
+Admin insights: difficulty distribution, participation stats.
+
+Content Management Engine
+
+Admin dashboard for uploading questions.
+
+Bulk upload via CSV/Excel.
+
+Support images, MathJax formulas.
+
+Session & Security Engine
+
+Single active session per user.
+
+Randomized question order.
+
+Optional: detect tab switching.
+
+🎨 Step 3: Frontend Architecture
+Tech Stack:
+
+Frontend: React + Next.js + TypeScript.
+
+Styling: TailwindCSS + ShadCN UI.
+
+State Management: Zustand or Redux Toolkit.
+
+Real-time updates: WebSockets for live exams.
+
+Features:
+
+Authentication: Google login + email login.
+
+Dashboard (Admin):
+
+Add/manage subjects, chapters, topics (with enable/disable toggle).
+
+Create/manage exams.
+
+View analytics.
+
+Dashboard (Student):
+
+Browse subjects, take exams.
+
+Countdown timer displayed.
+
+Results + analytics after submission.
+
+Leaderboards: Per exam & global.
+
+📦 Step 4: Database Schema (Drizzle ORM + PostgreSQL)

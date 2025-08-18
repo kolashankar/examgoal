@@ -43,6 +43,7 @@ export interface IStorage {
   // User operations (required for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUser(userId: string, updates: Partial<User>): Promise<User>;
   updateUserStripeInfo(userId: string, customerId: string, subscriptionId: string): Promise<User>;
   
   // Exam structure operations
@@ -131,6 +132,18 @@ export class DatabaseStorage implements IStorage {
           updatedAt: new Date(),
         },
       })
+      .returning();
+    return user;
+  }
+
+  async updateUser(userId: string, updates: Partial<User>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({
+        ...updates,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
       .returning();
     return user;
   }
@@ -469,46 +482,188 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAnalyticsData(period: string): Promise<any> {
+    const now = new Date();
+    let startDate: Date;
+    
+    switch (period) {
+      case 'week':
+        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+        break;
+      case 'month':
+        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        break;
+      case 'year':
+        startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+        break;
+      default:
+        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    }
+
+    // Get real analytics data from database
+    const [totalUsers] = await db.select({ count: count() }).from(users);
+    const [totalQuestions] = await db.select({ count: count() }).from(questions).where(eq(questions.isActive, true));
+    const [totalAttempts] = await db.select({ count: count() }).from(testAttempts);
+    const [avgScore] = await db.select({ avg: sql<number>`avg(${testAttempts.score})` }).from(testAttempts);
+    const [activeSubs] = await db.select({ count: count() }).from(userSubscriptions).where(eq(userSubscriptions.status, 'active'));
+    
+    // Get revenue data
+    const [revenue] = await db
+      .select({ total: sql<number>`sum(${subscriptionPlans.price})` })
+      .from(userSubscriptions)
+      .leftJoin(subscriptionPlans, eq(userSubscriptions.planId, subscriptionPlans.id))
+      .where(eq(userSubscriptions.status, 'active'));
+
+    // Get subject-wise stats
+    const subjectStats = await db
+      .select({
+        subject: subjects.name,
+        totalQuestions: count(questions.id),
+        attemptCount: count(testAttempts.id),
+        averageScore: sql<number>`avg(${testAttempts.score})`,
+      })
+      .from(subjects)
+      .leftJoin(questions, eq(subjects.id, questions.subjectId))
+      .leftJoin(mockTests, eq(subjects.id, mockTests.subjectId))
+      .leftJoin(testAttempts, eq(mockTests.id, testAttempts.mockTestId))
+      .groupBy(subjects.id, subjects.name)
+      .limit(5);
+
+    // Get top performers
+    const topPerformers = await db
+      .select({
+        id: users.id,
+        name: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        email: users.email,
+        totalAttempts: count(testAttempts.id),
+        averageScore: sql<number>`avg(${testAttempts.score})`,
+        subscriptionStatus: userSubscriptions.status,
+      })
+      .from(users)
+      .leftJoin(testAttempts, eq(users.id, testAttempts.userId))
+      .leftJoin(userSubscriptions, eq(users.id, userSubscriptions.userId))
+      .groupBy(users.id, users.firstName, users.lastName, users.email, userSubscriptions.status)
+      .orderBy(sql`avg(${testAttempts.score}) DESC`)
+      .limit(10);
+
+    // Get exam category distribution
+    const categoryStats = await db
+      .select({
+        name: examCategories.name,
+        users: count(users.id),
+      })
+      .from(examCategories)
+      .leftJoin(users, eq(examCategories.name, users.targetExam))
+      .groupBy(examCategories.id, examCategories.name);
+
     return {
       overview: {
-        totalUsers: 1234,
-        totalQuestions: 5678,
-        totalAttempts: 9876,
-        averageScore: 76.5,
-        activeSubscriptions: 156,
-        totalRevenue: 284500
+        totalUsers: totalUsers.count,
+        totalQuestions: totalQuestions.count,
+        totalAttempts: totalAttempts.count,
+        averageScore: Math.round(avgScore.avg || 0),
+        activeSubscriptions: activeSubs.count,
+        totalRevenue: revenue.total || 0
       },
-      userGrowth: [
-        { month: 'Jan', users: 100, subscriptions: 20 },
-        { month: 'Feb', users: 120, subscriptions: 25 },
-        { month: 'Mar', users: 150, subscriptions: 35 }
-      ],
-      questionStats: [
-        { subject: 'Physics', totalQuestions: 200, averageScore: 78, attemptCount: 500 },
-        { subject: 'Chemistry', totalQuestions: 180, averageScore: 75, attemptCount: 450 },
-        { subject: 'Mathematics', totalQuestions: 220, averageScore: 80, attemptCount: 600 }
-      ],
-      revenueData: [
-        { month: 'Jan', revenue: 15000, subscriptions: 20 },
-        { month: 'Feb', revenue: 18000, subscriptions: 25 },
-        { month: 'Mar', revenue: 22000, subscriptions: 35 }
-      ],
-      topPerformers: [
-        {
-          id: '1',
-          name: 'John Doe',
-          email: 'john@example.com',
-          totalAttempts: 50,
-          averageScore: 92.5,
-          subscriptionStatus: 'active'
-        }
-      ],
-      examCategoryStats: [
-        { name: 'JEE Main', users: 500, color: '#8884d8' },
-        { name: 'NEET', users: 300, color: '#82ca9d' },
-        { name: 'JEE Advanced', users: 200, color: '#ffc658' }
-      ]
+      questionStats: subjectStats.map(stat => ({
+        subject: stat.subject,
+        totalQuestions: stat.totalQuestions,
+        averageScore: Math.round(stat.averageScore || 0),
+        attemptCount: stat.attemptCount,
+      })),
+      topPerformers: topPerformers.map(performer => ({
+        ...performer,
+        averageScore: Math.round(performer.averageScore || 0),
+        subscriptionStatus: performer.subscriptionStatus || 'inactive'
+      })),
+      examCategoryStats: categoryStats.map((stat, index) => ({
+        name: stat.name,
+        users: stat.users,
+        color: ['#8884d8', '#82ca9d', '#ffc658', '#ff7c7c', '#8dd1e1'][index % 5]
+      }))
     };
+  }
+
+  async generateReport(type: string, period: string): Promise<string> {
+    const analyticsData = await this.getAnalyticsData(period);
+    
+    switch (type) {
+      case 'user_activity':
+        return `User Activity Report (${period}):
+- Total Users: ${analyticsData.overview.totalUsers}
+- Total Test Attempts: ${analyticsData.overview.totalAttempts}
+- Average Score: ${analyticsData.overview.averageScore}%
+- Active Subscriptions: ${analyticsData.overview.activeSubscriptions}`;
+      
+      case 'performance':
+        const topSubject = analyticsData.questionStats[0];
+        return `Performance Report (${period}):
+- Total Tests Taken: ${analyticsData.overview.totalAttempts}
+- Average Score Across All Tests: ${analyticsData.overview.averageScore}%
+- Most Active Subject: ${topSubject?.subject || 'N/A'} (${topSubject?.attemptCount || 0} attempts)
+- Top Performer: ${analyticsData.topPerformers[0]?.name || 'N/A'} (${analyticsData.topPerformers[0]?.averageScore || 0}%)`;
+      
+      case 'revenue':
+        return `Revenue Report (${period}):
+- Total Revenue: $${analyticsData.overview.totalRevenue}
+- Active Subscriptions: ${analyticsData.overview.activeSubscriptions}
+- Average Revenue Per User: $${Math.round((analyticsData.overview.totalRevenue / analyticsData.overview.totalUsers) || 0)}`;
+      
+      default:
+        return `Comprehensive Report (${period}):
+${JSON.stringify(analyticsData, null, 2)}`;
+    }
+  }
+
+  // Additional admin methods
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async getUserDashboardStats(userId: string): Promise<any> {
+    const [testCount] = await db
+      .select({ count: count() })
+      .from(testAttempts)
+      .where(eq(testAttempts.userId, userId));
+    
+    const [avgScore] = await db
+      .select({ avg: sql<number>`avg(${testAttempts.score})` })
+      .from(testAttempts)
+      .where(eq(testAttempts.userId, userId));
+    
+    const [bestScore] = await db
+      .select({ max: sql<number>`max(${testAttempts.score})` })
+      .from(testAttempts)
+      .where(eq(testAttempts.userId, userId));
+    
+    const [studyTime] = await db
+      .select({ total: sql<number>`sum(${testAttempts.timeSpent}) / 3600` })
+      .from(testAttempts)
+      .where(eq(testAttempts.userId, userId));
+
+    return {
+      testsTaken: testCount.count,
+      averageScore: Math.round(avgScore.avg || 0),
+      bestScore: Math.round(bestScore.max || 0),
+      studyHours: Math.round(studyTime.total || 0),
+    };
+  }
+
+  async deleteExamCategory(id: string): Promise<void> {
+    await db.delete(examCategories).where(eq(examCategories.id, id));
+  }
+
+  async updateSubject(id: string, updates: any): Promise<Subject> {
+    const [subject] = await db
+      .update(subjects)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(subjects.id, id))
+      .returning();
+    return subject;
+  }
+
+  async deleteSubject(id: string): Promise<void> {
+    await db.delete(subjects).where(eq(subjects.id, id));
   }
 
   async generateReport(type: string, period: string): Promise<string> {

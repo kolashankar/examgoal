@@ -27,10 +27,7 @@ export default function AdminQuestions() {
   });
 
   const createQuestionMutation = useMutation({
-    mutationFn: (questionData: any) => apiRequest("/api/admin/questions", {
-      method: "POST",
-      body: JSON.stringify(questionData),
-    }),
+    mutationFn: (questionData: any) => apiRequest("POST", "/api/admin/questions", questionData),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/questions"] });
       toast({ title: "Question created successfully" });
@@ -42,10 +39,7 @@ export default function AdminQuestions() {
   });
 
   const updateQuestionMutation = useMutation({
-    mutationFn: ({ id, ...data }: any) => apiRequest(`/api/admin/questions/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(data),
-    }),
+    mutationFn: ({ id, ...data }: any) => apiRequest("PATCH", `/api/admin/questions/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/questions"] });
       toast({ title: "Question updated successfully" });
@@ -54,9 +48,7 @@ export default function AdminQuestions() {
   });
 
   const deleteQuestionMutation = useMutation({
-    mutationFn: (id: string) => apiRequest(`/api/admin/questions/${id}`, {
-      method: "DELETE",
-    }),
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/questions/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/questions"] });
       toast({ title: "Question deleted successfully" });

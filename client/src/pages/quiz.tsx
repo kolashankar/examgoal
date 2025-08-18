@@ -1,223 +1,357 @@
 import { useState, useEffect } from "react";
-import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { QuizInterface } from "@/components/quiz/QuizInterface";
-import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { apiRequest } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
+import QuizInterface from "@/components/quiz/QuizInterface";
+import { 
+  Clock, 
+  BookOpen, 
+  Target,
+  Play,
+  AlertCircle
+} from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export default function Quiz() {
-  const { testId } = useParams();
+  const { user } = useAuth();
   const { toast } = useToast();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const [currentAttemptId, setCurrentAttemptId] = useState<string | null>(null);
+  const [location, navigate] = useLocation();
+  const [selectedExam, setSelectedExam] = useState<string | null>(null);
+  const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
+  const [quizStarted, setQuizStarted] = useState(false);
+  const [currentSession, setCurrentSession] = useState<any>(null);
 
+  // Get exam ID from URL params
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
+    const urlParams = new URLSearchParams(window.location.search);
+    const examId = urlParams.get('exam');
+    if (examId) {
+      setSelectedExam(examId);
     }
-  }, [isAuthenticated, authLoading, toast]);
+  }, [location]);
 
-  const { data: mockTests, isLoading: testsLoading } = useQuery({
-    queryKey: ["/api/mock-tests"],
-    enabled: isAuthenticated && !testId,
-    retry: false,
+  const { data: examCategories = [] } = useQuery({
+    queryKey: ["/api/exam-categories"],
   });
 
-  const { data: currentTest, isLoading: testLoading } = useQuery({
-    queryKey: ["/api/mock-tests", testId],
-    enabled: isAuthenticated && !!testId,
-    retry: false,
+  const { data: subjects = [] } = useQuery({
+    queryKey: ["/api/subjects", selectedExam],
+    enabled: !!selectedExam,
   });
 
-  const startTestMutation = useMutation({
-    mutationFn: async (mockTestId: string) => {
-      const response = await apiRequest("POST", "/api/test-attempts", {
-        mockTestId,
-        startTime: new Date().toISOString(),
-      });
+  const { data: userProgress = {} } = useQuery({
+    queryKey: ["/api/user/progress"],
+    enabled: !!user,
+  });
+
+  const startQuizMutation = useMutation({
+    mutationFn: async (params: { examId: string; subjectIds?: string[]; questionCount?: number }) => {
+      const response = await apiRequest("POST", "/api/quiz/start", params);
       return await response.json();
     },
     onSuccess: (data) => {
-      setCurrentAttemptId(data.id);
-      toast({
-        title: "Test Started",
-        description: "Good luck with your exam!",
-      });
+      setCurrentSession(data.session);
+      setQuizStarted(true);
+      toast({ title: "Quiz started successfully!" });
     },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-      toast({
-        title: "Error",
-        description: "Failed to start test. Please try again.",
-        variant: "destructive",
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to start quiz", 
+        description: error.message || "Please try again",
+        variant: "destructive" 
       });
     },
   });
 
-  if (authLoading || testsLoading || testLoading) {
+  const handleExamSelect = (examId: string) => {
+    setSelectedExam(examId);
+    setSelectedSubjects([]);
+    // Update URL without page refresh
+    const url = new URL(window.location.href);
+    url.searchParams.set('exam', examId);
+    window.history.pushState({}, '', url.toString());
+  };
+
+  const handleSubjectToggle = (subjectId: string) => {
+    setSelectedSubjects(prev => 
+      prev.includes(subjectId) 
+        ? prev.filter(id => id !== subjectId)
+        : [...prev, subjectId]
+    );
+  };
+
+  const handleStartQuiz = () => {
+    if (!selectedExam) {
+      toast({ title: "Please select an exam", variant: "destructive" });
+      return;
+    }
+
+    startQuizMutation.mutate({
+      examId: selectedExam,
+      subjectIds: selectedSubjects.length > 0 ? selectedSubjects : undefined,
+      questionCount: 30 // Default question count
+    });
+  };
+
+  const handleQuizComplete = (sessionData: any) => {
+    setQuizStarted(false);
+    setCurrentSession(null);
+    queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+    navigate("/home");
+  };
+
+  const selectedExamData = examCategories.find((exam: any) => exam.id === selectedExam);
+
+  if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner />
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Card className="max-w-md w-full mx-4">
+          <CardContent className="p-6 text-center">
+            <AlertCircle className="h-12 w-12 text-amber-500 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Sign In Required</h2>
+            <p className="text-gray-600 mb-4">Please sign in to access the quiz</p>
+            <Button onClick={() => window.location.href = "/api/login"}>
+              Sign In
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
-  }
-
-  // If we have a specific test and current attempt, show quiz interface
-  if (testId && currentTest && currentAttemptId) {
+  if (quizStarted && currentSession) {
     return (
       <QuizInterface 
-        mockTest={currentTest} 
-        attemptId={currentAttemptId}
+        session={currentSession} 
+        onComplete={handleQuizComplete}
       />
     );
   }
 
-  // If we have a specific test but no attempt yet, show test details
-  if (testId && currentTest) {
-    return (
-      <div className="min-h-screen bg-slate-50 py-8">
-        <div className="max-w-4xl mx-auto px-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl font-bold text-slate-900">
-                {currentTest.title}
-              </CardTitle>
-              <p className="text-slate-600">{currentTest.description}</p>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid md:grid-cols-3 gap-4">
-                <div className="text-center p-4 bg-slate-50 rounded-lg">
-                  <div className="text-2xl font-bold text-primary" data-testid="text-duration">
-                    {currentTest.duration} min
-                  </div>
-                  <div className="text-sm text-slate-600">Duration</div>
-                </div>
-                <div className="text-center p-4 bg-slate-50 rounded-lg">
-                  <div className="text-2xl font-bold text-secondary" data-testid="text-questions">
-                    {currentTest.totalQuestions}
-                  </div>
-                  <div className="text-sm text-slate-600">Questions</div>
-                </div>
-                <div className="text-center p-4 bg-slate-50 rounded-lg">
-                  <div className="text-2xl font-bold text-warning" data-testid="text-marks">
-                    {currentTest.totalMarks}
-                  </div>
-                  <div className="text-sm text-slate-600">Total Marks</div>
-                </div>
-              </div>
-
-              <div className="bg-blue-50 p-6 rounded-lg">
-                <h3 className="font-semibold text-slate-900 mb-3">Instructions:</h3>
-                <ul className="space-y-2 text-slate-700">
-                  <li>• Each question carries equal marks</li>
-                  <li>• There is no negative marking</li>
-                  <li>• You can bookmark questions for review</li>
-                  <li>• Timer will start once you begin the test</li>
-                  <li>• Make sure you have a stable internet connection</li>
-                </ul>
-              </div>
-
-              <div className="flex justify-center">
-                <Button 
-                  size="lg" 
-                  className="px-8 py-4 text-lg"
-                  onClick={() => startTestMutation.mutate(currentTest.id)}
-                  disabled={startTestMutation.isPending}
-                  data-testid="button-start-test"
-                >
-                  {startTestMutation.isPending ? "Starting..." : "Start Test"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  // Show available mock tests
   return (
-    <div className="min-h-screen bg-slate-50 py-8">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">Mock Tests</h1>
-          <p className="text-slate-600">Choose a test to start your practice session</p>
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-4">
+              <Button 
+                variant="outline" 
+                onClick={() => navigate("/home")}
+                data-testid="button-back-home"
+              >
+                ← Back to Home
+              </Button>
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">Start New Quiz</h1>
+                <p className="text-gray-600 mt-1">Choose your exam and subjects to begin practice</p>
+              </div>
+            </div>
+          </div>
         </div>
+      </header>
 
-        {mockTests && mockTests.length > 0 ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockTests.map((test: any) => (
-              <Card key={test.id} className="hover:shadow-lg transition-shadow">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Exam Selection */}
+          <div className="lg:col-span-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <BookOpen className="h-5 w-5 mr-2" />
+                  Select Exam
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4">
+                  {examCategories.map((exam: any) => (
+                    <div
+                      key={exam.id}
+                      className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                        selectedExam === exam.id
+                          ? 'border-primary bg-primary/5'
+                          : 'border-gray-200 hover:border-gray-300'
+                      }`}
+                      onClick={() => handleExamSelect(exam.id)}
+                      data-testid={`exam-option-${exam.id}`}
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-lg mb-2">{exam.name}</h3>
+                          <p className="text-gray-600 text-sm mb-3">{exam.description}</p>
+                          <div className="flex items-center space-x-4 text-sm text-gray-600">
+                            <span className="flex items-center">
+                              <Clock className="h-4 w-4 mr-1" />
+                              {exam.duration || 180} min
+                            </span>
+                            <span className="flex items-center">
+                              <Target className="h-4 w-4 mr-1" />
+                              {exam.totalMarks || 300} marks
+                            </span>
+                            <Badge variant="outline">
+                              {exam.subjects?.length || 3} subjects
+                            </Badge>
+                          </div>
+                        </div>
+                        {selectedExam === exam.id && (
+                          <div className="ml-4">
+                            <Badge className="bg-primary text-white">Selected</Badge>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {examCategories.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>No exams available</p>
+                      <p className="text-sm">Please contact support</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Subject Selection */}
+            {selectedExam && subjects.length > 0 && (
+              <Card className="mt-6">
                 <CardHeader>
-                  <CardTitle className="text-lg">{test.title}</CardTitle>
-                  <p className="text-sm text-slate-600">{test.description}</p>
+                  <CardTitle>Select Subjects (Optional)</CardTitle>
+                  <p className="text-sm text-gray-600">
+                    Leave empty to include all subjects
+                  </p>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2 mb-4">
-                    <div className="flex justify-between">
-                      <span className="text-sm text-slate-600">Duration:</span>
-                      <span className="text-sm font-medium">{test.duration} min</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-slate-600">Questions:</span>
-                      <span className="text-sm font-medium">{test.totalQuestions}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-sm text-slate-600">Marks:</span>
-                      <span className="text-sm font-medium">{test.totalMarks}</span>
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {subjects.map((subject: any) => (
+                      <div
+                        key={subject.id}
+                        className={`p-3 border-2 rounded-lg cursor-pointer transition-all ${
+                          selectedSubjects.includes(subject.id)
+                            ? 'border-primary bg-primary/5'
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                        onClick={() => handleSubjectToggle(subject.id)}
+                        data-testid={`subject-option-${subject.id}`}
+                      >
+                        <div className="flex justify-between items-center">
+                          <div>
+                            <h4 className="font-medium">{subject.name}</h4>
+                            <p className="text-sm text-gray-600">
+                              {subject.questionCount || 100} questions
+                            </p>
+                          </div>
+                          {selectedSubjects.includes(subject.id) && (
+                            <Badge className="bg-primary text-white">✓</Badge>
+                          )}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <Button 
-                    className="w-full"
-                    onClick={() => window.location.href = `/quiz/${test.id}`}
-                    data-testid={`button-select-test-${test.id}`}
-                  >
-                    Select Test
-                  </Button>
                 </CardContent>
               </Card>
-            ))}
+            )}
           </div>
-        ) : (
-          <Card>
-            <CardContent className="p-8 text-center">
-              <div className="text-slate-500 mb-4">
-                <svg className="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                </svg>
-                <h3 className="text-lg font-medium text-slate-900 mb-2">No Mock Tests Available</h3>
-                <p className="text-slate-600">Mock tests will appear here once they are created by administrators.</p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+
+          {/* Quiz Settings & Start */}
+          <div>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Target className="h-5 w-5 mr-2" />
+                  Quiz Settings
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {selectedExamData && (
+                  <>
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      <h4 className="font-medium mb-2">Selected Exam</h4>
+                      <p className="text-sm text-gray-600">{selectedExamData.name}</p>
+                    </div>
+                    
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      <h4 className="font-medium mb-2">Subjects</h4>
+                      <p className="text-sm text-gray-600">
+                        {selectedSubjects.length > 0 
+                          ? `${selectedSubjects.length} selected`
+                          : 'All subjects'
+                        }
+                      </p>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      <h4 className="font-medium mb-2">Questions</h4>
+                      <p className="text-sm text-gray-600">30 questions</p>
+                    </div>
+
+                    <div className="p-3 bg-gray-50 rounded-lg">
+                      <h4 className="font-medium mb-2">Duration</h4>
+                      <p className="text-sm text-gray-600">
+                        {selectedExamData.duration || 45} minutes
+                      </p>
+                    </div>
+
+                    <Button
+                      className="w-full"
+                      size="lg"
+                      onClick={handleStartQuiz}
+                      disabled={!selectedExam || startQuizMutation.isPending}
+                      data-testid="button-start-quiz"
+                    >
+                      <Play className="h-4 w-4 mr-2" />
+                      {startQuizMutation.isPending ? 'Starting...' : 'Start Quiz'}
+                    </Button>
+                  </>
+                )}
+
+                {!selectedExam && (
+                  <Alert>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>
+                      Please select an exam to configure quiz settings.
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Previous Attempts */}
+            <Card className="mt-6">
+              <CardHeader>
+                <CardTitle>Your Progress</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="flex justify-between text-sm">
+                    <span>Tests Taken</span>
+                    <span className="font-medium">
+                      {(userProgress as any)?.testsTaken || 0}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Average Score</span>
+                    <span className="font-medium">
+                      {(userProgress as any)?.averageScore || 0}%
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>Best Score</span>
+                    <span className="font-medium text-green-600">
+                      {(userProgress as any)?.bestScore || 0}%
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </div>
   );

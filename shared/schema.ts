@@ -30,7 +30,7 @@ export const sessions = pgTable(
 export const userRoleEnum = pgEnum('user_role', ['student', 'admin', 'super_admin']);
 export const questionTypeEnum = pgEnum('question_type', ['mcq', 'multi_select', 'numerical']);
 export const subscriptionStatusEnum = pgEnum('subscription_status', ['active', 'inactive', 'cancelled', 'expired']);
-export const examTypeEnum = pgEnum('exam_type', ['jee_main', 'jee_advanced', 'neet', 'ssc_cgl', 'other']);
+export const examTypeEnum = pgEnum('exam_type', ['jee_main', 'jee_advanced', 'neet', 'ssc_cgl', 'other', 'general']);
 
 // User storage table (required for Replit Auth)
 export const users = pgTable("users", {

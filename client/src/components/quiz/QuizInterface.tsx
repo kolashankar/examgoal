@@ -1,46 +1,93 @@
 import { useState, useEffect } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { QuestionNavigator } from "./QuestionNavigator";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
+import QuestionNavigator from "./QuestionNavigator";
+import { 
+  Clock, 
+  BookOpen, 
+  Flag,
+  ChevronLeft,
+  ChevronRight,
+  Save,
+  AlertCircle
+} from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/authUtils";
-import { Clock, Bookmark, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface QuizInterfaceProps {
-  mockTest: any;
-  attemptId: string;
+  session: any;
+  onComplete: (sessionData: any) => void;
 }
 
-export function QuizInterface({ mockTest, attemptId }: QuizInterfaceProps) {
+export default function QuizInterface({ session, onComplete }: QuizInterfaceProps) {
   const { toast } = useToast();
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [timeRemaining, setTimeRemaining] = useState(mockTest.duration * 60); // Convert to seconds
-  const [responses, setResponses] = useState<Record<number, any>>({});
-  const [markedForReview, setMarkedForReview] = useState<Set<number>>(new Set());
-  const [bookmarkedQuestions, setBookmarkedQuestions] = useState<Set<number>>(new Set());
+  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [markedQuestions, setMarkedQuestions] = useState<Set<string>>(new Set());
+  const [timeRemaining, setTimeRemaining] = useState(session?.duration * 60 || 3600); // in seconds
+  const [showSubmitConfirm, setShowSubmitConfirm] = useState(false);
 
-  const { data: questions, isLoading: questionsLoading } = useQuery({
-    queryKey: ["/api/questions", { examCategoryId: mockTest.examCategoryId, limit: mockTest.totalQuestions }],
-    retry: false,
+  const { data: questions = [] } = useQuery({
+    queryKey: ["/api/quiz/questions", session?.id],
+    enabled: !!session?.id,
+  });
+
+  const saveAnswerMutation = useMutation({
+    mutationFn: async (answerData: any) => {
+      const response = await apiRequest("POST", "/api/quiz/answer", answerData);
+      return await response.json();
+    },
+    onSuccess: () => {
+      // Auto-save successful
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to save answer", 
+        description: "Your answer will be saved when you navigate",
+        variant: "destructive" 
+      });
+    },
+  });
+
+  const submitQuizMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/quiz/submit", { 
+        sessionId: session.id,
+        answers: Object.entries(answers).map(([questionId, answer]) => ({
+          questionId,
+          ...answer
+        }))
+      });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: "Quiz submitted successfully!" });
+      onComplete(data);
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Failed to submit quiz", 
+        description: error.message || "Please try again",
+        variant: "destructive" 
+      });
+    },
   });
 
   // Timer effect
   useEffect(() => {
     if (timeRemaining <= 0) {
-      handleSubmitQuiz();
+      handleAutoSubmit();
       return;
     }
 
     const timer = setInterval(() => {
       setTimeRemaining(prev => {
         if (prev <= 1) {
-          handleSubmitQuiz();
+          handleAutoSubmit();
           return 0;
         }
         return prev - 1;
@@ -50,337 +97,432 @@ export function QuizInterface({ mockTest, attemptId }: QuizInterfaceProps) {
     return () => clearInterval(timer);
   }, [timeRemaining]);
 
-  const updateAttemptMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const response = await apiRequest("PUT", `/api/test-attempts/${attemptId}`, data);
-      return await response.json();
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
+  // Auto-save answers
+  useEffect(() => {
+    const currentQuestion = questions[currentQuestionIndex];
+    if (currentQuestion && answers[currentQuestion.id]) {
+      const saveTimer = setTimeout(() => {
+        saveAnswerMutation.mutate({
+          sessionId: session.id,
+          questionId: currentQuestion.id,
+          ...answers[currentQuestion.id]
         });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-      }
-    },
-  });
+      }, 2000); // Save after 2 seconds of inactivity
 
-  const bookmarkMutation = useMutation({
-    mutationFn: async (questionId: string) => {
-      if (bookmarkedQuestions.has(currentQuestionIndex)) {
-        await apiRequest("DELETE", `/api/bookmarks/${questionId}`);
-      } else {
-        await apiRequest("POST", "/api/bookmarks", { questionId });
-      }
-    },
-    onSuccess: () => {
-      const newBookmarks = new Set(bookmarkedQuestions);
-      if (newBookmarks.has(currentQuestionIndex)) {
-        newBookmarks.delete(currentQuestionIndex);
-      } else {
-        newBookmarks.add(currentQuestionIndex);
-      }
-      setBookmarkedQuestions(newBookmarks);
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-      }
-    },
-  });
+      return () => clearTimeout(saveTimer);
+    }
+  }, [answers, currentQuestionIndex]);
 
-  const handleSubmitQuiz = () => {
-    const correctAnswers = questions?.reduce((count: number, question: any, index: number) => {
-      const userResponse = responses[index];
-      if (!userResponse) return count;
-      
-      if (question.type === 'mcq' && userResponse === question.correctAnswer) {
-        return count + 1;
-      }
-      if (question.type === 'multi_select') {
-        const correctOptions = JSON.parse(question.correctAnswer);
-        const userOptions = userResponse.sort();
-        if (JSON.stringify(correctOptions.sort()) === JSON.stringify(userOptions)) {
-          return count + 1;
-        }
-      }
-      if (question.type === 'numerical' && parseFloat(userResponse) === parseFloat(question.correctAnswer)) {
-        return count + 1;
-      }
-      return count;
-    }, 0) || 0;
-
-    const totalQuestions = questions?.length || 0;
-    const incorrectAnswers = Object.keys(responses).length - correctAnswers;
-    const unanswered = totalQuestions - Object.keys(responses).length;
-
-    updateAttemptMutation.mutate({
-      endTime: new Date().toISOString(),
-      duration: mockTest.duration - Math.floor(timeRemaining / 60),
-      score: correctAnswers,
-      totalQuestions,
-      correctAnswers,
-      incorrectAnswers,
-      unanswered,
-      markedForReview: markedForReview.size,
-      isCompleted: true,
-      responses: JSON.stringify(responses),
+  const handleAutoSubmit = () => {
+    toast({ 
+      title: "Time's up!", 
+      description: "Quiz is being submitted automatically",
+      variant: "destructive" 
     });
-
-    toast({
-      title: "Quiz Submitted",
-      description: `You scored ${correctAnswers}/${totalQuestions}`,
-    });
-
-    // Redirect to results or dashboard
-    setTimeout(() => {
-      window.location.href = "/";
-    }, 2000);
+    submitQuizMutation.mutate();
   };
 
-  const handleResponseChange = (value: any) => {
-    setResponses(prev => ({
+  const handleAnswer = (questionId: string, answerData: any) => {
+    setAnswers(prev => ({
       ...prev,
-      [currentQuestionIndex]: value
+      [questionId]: {
+        ...answerData,
+        timestamp: new Date().toISOString()
+      }
     }));
   };
 
-  const handleMarkForReview = () => {
-    const newMarked = new Set(markedForReview);
-    if (newMarked.has(currentQuestionIndex)) {
-      newMarked.delete(currentQuestionIndex);
-    } else {
-      newMarked.add(currentQuestionIndex);
-    }
-    setMarkedForReview(newMarked);
+  const handleMarkQuestion = (questionId: string) => {
+    setMarkedQuestions(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(questionId)) {
+        newSet.delete(questionId);
+      } else {
+        newSet.add(questionId);
+      }
+      return newSet;
+    });
   };
 
-  const handleClearResponse = () => {
-    setResponses(prev => {
-      const newResponses = { ...prev };
-      delete newResponses[currentQuestionIndex];
-      return newResponses;
-    });
+  const navigateToQuestion = (index: number) => {
+    if (index >= 0 && index < questions.length) {
+      setCurrentQuestionIndex(index);
+    }
+  };
+
+  const handlePrevious = () => {
+    navigateToQuestion(currentQuestionIndex - 1);
+  };
+
+  const handleNext = () => {
+    navigateToQuestion(currentQuestionIndex + 1);
+  };
+
+  const handleSubmit = () => {
+    setShowSubmitConfirm(true);
+  };
+
+  const confirmSubmit = () => {
+    submitQuizMutation.mutate();
   };
 
   const formatTime = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    
+    if (hours > 0) {
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    return `${minutes}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const getQuestionStatus = (index: number) => {
-    if (responses[index] !== undefined) return 'answered';
-    if (markedForReview.has(index)) return 'marked';
+  const getQuestionStatus = (questionId: string) => {
+    if (answers[questionId]) return 'answered';
+    if (markedQuestions.has(questionId)) return 'marked';
     return 'not-answered';
   };
 
-  if (questionsLoading || !questions) {
+  const currentQuestion = questions[currentQuestionIndex];
+  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+
+  const answeredCount = Object.keys(answers).length;
+  const markedCount = markedQuestions.size;
+  const notAnsweredCount = questions.length - answeredCount;
+
+  if (!currentQuestion) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin w-8 h-8 border-4 border-primary border-t-transparent rounded-full" />
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <Card className="max-w-md w-full mx-4">
+          <CardContent className="p-6 text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+            <p>Loading quiz questions...</p>
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
-  const currentQuestion = questions[currentQuestionIndex];
-  const currentResponse = responses[currentQuestionIndex];
-
   return (
-    <div className="min-h-screen bg-white">
-      {/* Quiz Header */}
-      <div className="bg-slate-900 text-white p-6">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold" data-testid="text-test-title">{mockTest.title}</h1>
-            <p className="text-slate-300">Physics Section</p>
-          </div>
-          <div className="flex items-center space-x-6">
-            <div className="text-center">
-              <div className={`text-2xl font-bold ${timeRemaining < 300 ? 'text-red-400' : 'text-white'}`} data-testid="text-time-remaining">
-                {formatTime(timeRemaining)}
-              </div>
-              <div className="text-sm text-slate-300">Time Remaining</div>
-            </div>
-            <div className="text-center">
-              <div className="text-xl font-bold" data-testid="text-question-progress">
-                {currentQuestionIndex + 1}/{questions.length}
-              </div>
-              <div className="text-sm text-slate-300">Questions</div>
-            </div>
-          </div>
-        </div>
-        
-        {/* Progress Bar */}
-        <div className="mt-4 max-w-7xl mx-auto">
-          <div className="w-full h-2 bg-slate-700 rounded-full">
-            <div 
-              className="h-full bg-primary rounded-full transition-all duration-300"
-              style={{ width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex max-w-7xl mx-auto">
-        {/* Question Area */}
-        <div className="flex-1 p-8">
-          <div className="mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-medium text-slate-600">
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center space-x-4">
+              <h1 className="text-xl font-semibold text-gray-900">
+                {session?.examName || 'Quiz Session'}
+              </h1>
+              <Badge variant="outline">
                 Question {currentQuestionIndex + 1} of {questions.length}
-              </span>
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => bookmarkMutation.mutate(currentQuestion.id)}
-                  className={bookmarkedQuestions.has(currentQuestionIndex) ? "text-warning" : "text-slate-400"}
-                  data-testid="button-bookmark"
-                >
-                  <Bookmark className="w-5 h-5" />
-                  <span className="ml-1">Bookmark</span>
-                </Button>
-              </div>
+              </Badge>
             </div>
             
+            <div className="flex items-center space-x-4">
+              <div className={`flex items-center space-x-2 px-3 py-1 rounded-lg ${
+                timeRemaining < 300 ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'
+              }`}>
+                <Clock className="h-4 w-4" />
+                <span className="font-mono font-medium" data-testid="timer">
+                  {formatTime(timeRemaining)}
+                </span>
+              </div>
+              
+              <Button 
+                variant="outline"
+                onClick={handleSubmit}
+                disabled={submitQuizMutation.isPending}
+                data-testid="button-submit-quiz"
+              >
+                <Save className="h-4 w-4 mr-2" />
+                Submit Quiz
+              </Button>
+            </div>
+          </div>
+          
+          <div className="mt-4">
+            <Progress value={progress} className="h-2" />
+            <div className="flex justify-between text-xs text-gray-600 mt-1">
+              <span>Progress: {Math.round(progress)}%</span>
+              <span>
+                Answered: {answeredCount} | Marked: {markedCount} | Remaining: {notAnsweredCount}
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Question Navigator */}
+          <div className="lg:col-span-1">
+            <QuestionNavigator
+              questions={questions}
+              currentIndex={currentQuestionIndex}
+              answers={answers}
+              markedQuestions={markedQuestions}
+              onNavigate={navigateToQuestion}
+            />
+          </div>
+
+          {/* Main Question Area */}
+          <div className="lg:col-span-3">
             <Card>
-              <CardContent className="p-6">
-                <div className="prose max-w-none">
-                  <p className="text-lg text-slate-900 leading-relaxed" data-testid="text-question">
-                    {currentQuestion.text}
-                  </p>
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <CardTitle className="flex items-center">
+                    <BookOpen className="h-5 w-5 mr-2" />
+                    Question {currentQuestionIndex + 1}
+                  </CardTitle>
+                  <div className="flex items-center space-x-2">
+                    <Badge variant="outline">
+                      {currentQuestion.subject?.name || 'General'}
+                    </Badge>
+                    <Badge variant={currentQuestion.difficulty === 'hard' ? 'destructive' : 
+                                   currentQuestion.difficulty === 'medium' ? 'secondary' : 'default'}>
+                      {currentQuestion.difficulty || 'Medium'}
+                    </Badge>
+                  </div>
+                </div>
+              </CardHeader>
+              
+              <CardContent>
+                <div className="space-y-6">
+                  {/* Question Text */}
+                  <div 
+                    className="text-lg leading-relaxed"
+                    dangerouslySetInnerHTML={{ __html: currentQuestion.questionText }}
+                    data-testid="question-text"
+                  />
+
+                  {/* Question Image */}
+                  {currentQuestion.imageUrl && (
+                    <div className="flex justify-center">
+                      <img 
+                        src={currentQuestion.imageUrl} 
+                        alt="Question illustration"
+                        className="max-w-full h-auto rounded-lg border"
+                      />
+                    </div>
+                  )}
+
+                  {/* Answer Options */}
+                  <div className="space-y-3">
+                    {currentQuestion.type === 'mcq' && (
+                      <div className="space-y-3">
+                        {currentQuestion.options?.map((option: any, index: number) => (
+                          <label
+                            key={index}
+                            className={`flex items-start space-x-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                              answers[currentQuestion.id]?.selectedOption === option.id
+                                ? 'border-primary bg-primary/5'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                            data-testid={`option-${index}`}
+                          >
+                            <input
+                              type="radio"
+                              name={`question-${currentQuestion.id}`}
+                              value={option.id}
+                              checked={answers[currentQuestion.id]?.selectedOption === option.id}
+                              onChange={(e) => handleAnswer(currentQuestion.id, {
+                                selectedOption: option.id,
+                                selectedOptions: [option.id]
+                              })}
+                              className="mt-1"
+                            />
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-2">
+                                <span className="font-medium">
+                                  {String.fromCharCode(65 + index)}.
+                                </span>
+                                <span dangerouslySetInnerHTML={{ __html: option.text }} />
+                              </div>
+                              {option.imageUrl && (
+                                <img 
+                                  src={option.imageUrl} 
+                                  alt={`Option ${String.fromCharCode(65 + index)}`}
+                                  className="mt-2 max-w-xs h-auto rounded border"
+                                />
+                              )}
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+
+                    {currentQuestion.type === 'multi_select' && (
+                      <div className="space-y-3">
+                        {currentQuestion.options?.map((option: any, index: number) => (
+                          <label
+                            key={index}
+                            className={`flex items-start space-x-3 p-4 border-2 rounded-lg cursor-pointer transition-all ${
+                              answers[currentQuestion.id]?.selectedOptions?.includes(option.id)
+                                ? 'border-primary bg-primary/5'
+                                : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                            data-testid={`option-${index}`}
+                          >
+                            <input
+                              type="checkbox"
+                              value={option.id}
+                              checked={answers[currentQuestion.id]?.selectedOptions?.includes(option.id) || false}
+                              onChange={(e) => {
+                                const currentSelections = answers[currentQuestion.id]?.selectedOptions || [];
+                                const newSelections = e.target.checked
+                                  ? [...currentSelections, option.id]
+                                  : currentSelections.filter((id: string) => id !== option.id);
+                                
+                                handleAnswer(currentQuestion.id, {
+                                  selectedOptions: newSelections
+                                });
+                              }}
+                              className="mt-1"
+                            />
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-2">
+                                <span className="font-medium">
+                                  {String.fromCharCode(65 + index)}.
+                                </span>
+                                <span dangerouslySetInnerHTML={{ __html: option.text }} />
+                              </div>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+
+                    {currentQuestion.type === 'numerical' && (
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Enter your numerical answer:
+                          </label>
+                          <input
+                            type="number"
+                            step="any"
+                            className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
+                            value={answers[currentQuestion.id]?.numericalAnswer || ''}
+                            onChange={(e) => handleAnswer(currentQuestion.id, {
+                              numericalAnswer: parseFloat(e.target.value) || 0
+                            })}
+                            placeholder="Enter numerical answer"
+                            data-testid="numerical-input"
+                          />
+                        </div>
+                        {currentQuestion.unit && (
+                          <p className="text-sm text-gray-600">
+                            Unit: {currentQuestion.unit}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          {/* Answer Options */}
-          <div className="mb-8">
-            {currentQuestion.type === 'mcq' && (
-              <RadioGroup value={currentResponse || ""} onValueChange={handleResponseChange}>
-                <div className="space-y-3">
-                  {currentQuestion.options?.map((option: string, index: number) => (
-                    <div key={index} className="flex items-center space-x-3 p-4 border-2 border-slate-200 rounded-lg hover:border-primary hover:bg-blue-50 transition-all">
-                      <RadioGroupItem value={option} id={`option-${index}`} />
-                      <Label htmlFor={`option-${index}`} className="flex-1 cursor-pointer">
-                        <span className="font-medium text-slate-700 mr-3">{String.fromCharCode(65 + index)}.</span>
-                        <span className="text-slate-900">{option}</span>
-                      </Label>
-                    </div>
-                  ))}
-                </div>
-              </RadioGroup>
-            )}
-
-            {currentQuestion.type === 'multi_select' && (
-              <div className="space-y-3">
-                {currentQuestion.options?.map((option: string, index: number) => (
-                  <div key={index} className="flex items-center space-x-3 p-4 border-2 border-slate-200 rounded-lg hover:border-primary hover:bg-blue-50 transition-all">
-                    <Checkbox
-                      id={`option-${index}`}
-                      checked={currentResponse?.includes(option) || false}
-                      onCheckedChange={(checked) => {
-                        const newResponse = currentResponse || [];
-                        if (checked) {
-                          handleResponseChange([...newResponse, option]);
-                        } else {
-                          handleResponseChange(newResponse.filter((r: string) => r !== option));
-                        }
-                      }}
-                    />
-                    <Label htmlFor={`option-${index}`} className="flex-1 cursor-pointer">
-                      <span className="font-medium text-slate-700 mr-3">{String.fromCharCode(65 + index)}.</span>
-                      <span className="text-slate-900">{option}</span>
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {currentQuestion.type === 'numerical' && (
-              <div className="max-w-xs">
-                <Label htmlFor="numerical-answer" className="text-sm font-medium text-slate-700">
-                  Enter your answer:
-                </Label>
-                <Input
-                  id="numerical-answer"
-                  type="number"
-                  step="any"
-                  value={currentResponse || ""}
-                  onChange={(e) => handleResponseChange(e.target.value)}
-                  placeholder="Enter numerical value"
-                  className="mt-2"
-                  data-testid="input-numerical-answer"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Navigation Buttons */}
-          <div className="flex items-center justify-between pt-6 border-t border-slate-200">
-            <Button
-              variant="outline"
-              onClick={() => setCurrentQuestionIndex(Math.max(0, currentQuestionIndex - 1))}
-              disabled={currentQuestionIndex === 0}
-              data-testid="button-previous"
-            >
-              <ChevronLeft className="w-4 h-4 mr-2" />
-              Previous
-            </Button>
-            
-            <div className="flex space-x-3">
+            {/* Navigation and Actions */}
+            <div className="flex justify-between items-center mt-6">
               <Button
                 variant="outline"
-                onClick={handleClearResponse}
-                data-testid="button-clear"
+                onClick={handlePrevious}
+                disabled={currentQuestionIndex === 0}
+                data-testid="button-previous"
               >
-                Clear
+                <ChevronLeft className="h-4 w-4 mr-2" />
+                Previous
               </Button>
+
+              <div className="flex items-center space-x-3">
+                <Button
+                  variant={markedQuestions.has(currentQuestion.id) ? "default" : "outline"}
+                  onClick={() => handleMarkQuestion(currentQuestion.id)}
+                  data-testid="button-mark"
+                >
+                  <Flag className="h-4 w-4 mr-2" />
+                  {markedQuestions.has(currentQuestion.id) ? 'Unmark' : 'Mark'}
+                </Button>
+
+                <Button
+                  onClick={() => {
+                    // Clear answer for current question
+                    setAnswers(prev => {
+                      const newAnswers = { ...prev };
+                      delete newAnswers[currentQuestion.id];
+                      return newAnswers;
+                    });
+                  }}
+                  variant="outline"
+                  data-testid="button-clear"
+                >
+                  Clear
+                </Button>
+              </div>
+
               <Button
-                variant="outline"
-                onClick={handleMarkForReview}
-                className={markedForReview.has(currentQuestionIndex) ? "bg-warning text-white" : ""}
-                data-testid="button-mark-review"
+                onClick={handleNext}
+                disabled={currentQuestionIndex === questions.length - 1}
+                data-testid="button-next"
               >
-                {markedForReview.has(currentQuestionIndex) ? "Unmark" : "Mark for Review"}
+                Next
+                <ChevronRight className="h-4 w-4 ml-2" />
               </Button>
             </div>
-            
-            <Button
-              onClick={() => setCurrentQuestionIndex(Math.min(questions.length - 1, currentQuestionIndex + 1))}
-              disabled={currentQuestionIndex === questions.length - 1}
-              data-testid="button-next"
-            >
-              Next
-              <ChevronRight className="w-4 h-4 ml-2" />
-            </Button>
           </div>
         </div>
-
-        {/* Question Navigator */}
-        <QuestionNavigator
-          questions={questions}
-          currentQuestionIndex={currentQuestionIndex}
-          responses={responses}
-          markedForReview={markedForReview}
-          onQuestionSelect={setCurrentQuestionIndex}
-          onSubmitQuiz={handleSubmitQuiz}
-          getQuestionStatus={getQuestionStatus}
-        />
       </div>
+
+      {/* Submit Confirmation Modal */}
+      {showSubmitConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <Card className="max-w-md w-full mx-4">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <AlertCircle className="h-5 w-5 mr-2 text-amber-500" />
+                Confirm Submission
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <Alert>
+                  <AlertDescription>
+                    Are you sure you want to submit your quiz? You cannot change your answers after submission.
+                  </AlertDescription>
+                </Alert>
+
+                <div className="text-sm text-gray-600">
+                  <p>Summary:</p>
+                  <ul className="mt-2 space-y-1">
+                    <li>• Answered: {answeredCount} questions</li>
+                    <li>• Marked: {markedCount} questions</li>
+                    <li>• Not answered: {notAnsweredCount} questions</li>
+                    <li>• Time remaining: {formatTime(timeRemaining)}</li>
+                  </ul>
+                </div>
+
+                <div className="flex space-x-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowSubmitConfirm(false)}
+                    className="flex-1"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={confirmSubmit}
+                    disabled={submitQuizMutation.isPending}
+                    className="flex-1"
+                    data-testid="button-confirm-submit"
+                  >
+                    {submitQuizMutation.isPending ? 'Submitting...' : 'Submit'}
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
